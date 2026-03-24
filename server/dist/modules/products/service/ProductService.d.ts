@@ -108,6 +108,10 @@ export declare class ProductService implements IProductService {
      */
     updateReorderLevel(id: string, minStock: number, maxStock?: number | null): Promise<IProduct>;
     /**
+     * Get price history for a product
+     */
+    getPriceHistory(productId: string): Promise<any[]>;
+    /**
      * Validate category exists
      */
     validateCategoryExists(categoryId: string): Promise<void>;

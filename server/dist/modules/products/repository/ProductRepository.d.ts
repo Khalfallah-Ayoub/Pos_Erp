@@ -27,5 +27,9 @@ export declare class ProductRepository implements IProductRepository {
     getBalance(productId: string): Promise<number>;
     updateStock(productId: string, newQuantity: number, reason?: string): Promise<IProduct>;
     getStatistics(): Promise<IProductStatistics>;
+    /**
+     * Get price history for a product
+     */
+    getPriceHistory(productId: string): Promise<any[]>;
 }
 //# sourceMappingURL=ProductRepository.d.ts.map

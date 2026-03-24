@@ -28,6 +28,8 @@ function createProductRoutes(productController, categoryController, inventoryCon
     // GET /products - Get all products with pagination
     productRouter.get('/', productController.getAll);
     // === Parameterized Routes (come after specific ones) ===
+    // GET /products/:id/price-history - Get price history
+    productRouter.get('/:id/price-history', productController.getPriceHistory);
     // GET /products/:id - Get product by ID
     productRouter.get('/:id', productController.getById);
     // PUT /products/:id - Update product

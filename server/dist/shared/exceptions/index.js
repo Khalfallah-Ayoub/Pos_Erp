@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.ConflictException = exports.NotFoundException = exports.ForbiddenException = exports.UnauthorizedException = exports.ValidationException = exports.AppException = void 0;
+exports.UnprocessableEntityException = exports.ConflictException = exports.NotFoundException = exports.ForbiddenException = exports.UnauthorizedException = exports.ValidationException = exports.AppException = void 0;
 var AppException_1 = require("./AppException");
 Object.defineProperty(exports, "AppException", { enumerable: true, get: function () { return AppException_1.AppException; } });
 var ValidationException_1 = require("./ValidationException");
@@ -13,4 +13,6 @@ var NotFoundException_1 = require("./NotFoundException");
 Object.defineProperty(exports, "NotFoundException", { enumerable: true, get: function () { return NotFoundException_1.NotFoundException; } });
 var ConflictException_1 = require("./ConflictException");
 Object.defineProperty(exports, "ConflictException", { enumerable: true, get: function () { return ConflictException_1.ConflictException; } });
+var UnprocessableEntityException_1 = require("./UnprocessableEntityException");
+Object.defineProperty(exports, "UnprocessableEntityException", { enumerable: true, get: function () { return UnprocessableEntityException_1.UnprocessableEntityException; } });
 //# sourceMappingURL=index.js.map

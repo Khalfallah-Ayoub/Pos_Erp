@@ -295,4 +295,14 @@ export class ProductRepository implements IProductRepository {
       averageSellingPrice: avgSellingData._avg.sellingPrice || new Decimal(0),
     };
   }
+
+  /**
+   * Get price history for a product
+   */
+  async getPriceHistory(productId: string): Promise<any[]> {
+    return this.prisma.productPriceHistory.findMany({
+      where: { productId },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
 }

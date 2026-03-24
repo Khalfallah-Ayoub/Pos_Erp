@@ -265,6 +265,15 @@ class ProductRepository {
             averageSellingPrice: avgSellingData._avg.sellingPrice || new library_1.Decimal(0),
         };
     }
+    /**
+     * Get price history for a product
+     */
+    async getPriceHistory(productId) {
+        return this.prisma.productPriceHistory.findMany({
+            where: { productId },
+            orderBy: { createdAt: 'desc' },
+        });
+    }
 }
 exports.ProductRepository = ProductRepository;
 //# sourceMappingURL=ProductRepository.js.map

@@ -42,6 +42,9 @@ export function createProductRoutes(
 
   // === Parameterized Routes (come after specific ones) ===
 
+  // GET /products/:id/price-history - Get price history
+  productRouter.get('/:id/price-history', productController.getPriceHistory);
+
   // GET /products/:id - Get product by ID
   productRouter.get('/:id', productController.getById);
 

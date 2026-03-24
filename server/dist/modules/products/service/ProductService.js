@@ -312,6 +312,16 @@ class ProductService {
         });
     }
     /**
+     * Get price history for a product
+     */
+    async getPriceHistory(productId) {
+        const product = await this.productRepository.findById(productId);
+        if (!product) {
+            throw new ProductNotFoundError(productId);
+        }
+        return this.productRepository.getPriceHistory(productId);
+    }
+    /**
      * Validate category exists
      */
     async validateCategoryExists(categoryId) {

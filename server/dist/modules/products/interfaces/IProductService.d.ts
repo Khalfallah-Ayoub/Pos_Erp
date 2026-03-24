@@ -22,6 +22,7 @@ export interface IProductService {
     getProductStatistics(): Promise<IProductStatistics>;
     updatePrice(id: string, costPrice?: number, sellingPrice?: number, wholesalePrice?: number | null, reason?: string): Promise<IProduct>;
     updateReorderLevel(id: string, minStock: number, maxStock?: number | null): Promise<IProduct>;
+    getPriceHistory(productId: string): Promise<any[]>;
     validateCategoryExists(categoryId: string): Promise<void>;
     validateSupplierExists(supplierId: string): Promise<void>;
 }

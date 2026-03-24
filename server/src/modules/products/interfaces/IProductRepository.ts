@@ -28,4 +28,7 @@ export interface IProductRepository {
 
   // Details
   findWithDetails(id: string): Promise<IProduct | null>;
+
+  // Price history
+  getPriceHistory(productId: string): Promise<any[]>;
 }

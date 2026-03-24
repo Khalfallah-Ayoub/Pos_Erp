@@ -21,5 +21,6 @@ export interface IProductRepository {
     updateStock(productId: string, newQuantity: number, reason?: string): Promise<IProduct>;
     getStatistics(): Promise<IProductStatistics>;
     findWithDetails(id: string): Promise<IProduct | null>;
+    getPriceHistory(productId: string): Promise<any[]>;
 }
 //# sourceMappingURL=IProductRepository.d.ts.map

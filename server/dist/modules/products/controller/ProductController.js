@@ -24,10 +24,21 @@ class ProductController {
         try {
             const validation = product_dto_1.createProductSchema.safeParse(req.body);
             if (!validation.success) {
-                throw new exceptions_1.ValidationException(validation.error.errors.map((e) => ({
+                const errors = validation.error.errors.map((e) => ({
                     field: e.path.join('.'),
                     message: e.message,
-                })));
+                }));
+                // Check if any error is a business logic validation (price validation)
+                const isBusinessValidationError = errors.some((err) => err.message.includes('سعر البيع') ||
+                    err.message.includes('سعر الجملة') ||
+                    err.message.includes('selling') ||
+                    err.message.includes('wholesale'));
+                if (isBusinessValidationError) {
+                    throw new exceptions_1.UnprocessableEntityException(errors);
+                }
+                else {
+                    throw new exceptions_1.ValidationException(errors);
+                }
             }
             const product = await this.productService.createProduct(validation.data);
             const response = response_dto_1.ProductResponseDto.fromEntity(product);
@@ -231,6 +242,20 @@ class ProductController {
         }
     };
     /**
+     * GET /api/products/:id/price-history
+     * Get price history for a product
+     */
+    getPriceHistory = async (req, res, next) => {
+        try {
+            const { id } = req.params;
+            const history = await this.productService.getPriceHistory(id);
+            res.status(config_1.HTTP_STATUS.OK).json(dto_1.ResponseDto.success(history));
+        }
+        catch (error) {
+            this.handleError(error, next);
+        }
+    };
+    /**
      * Helper: Handle service errors and convert to HTTP exceptions
      */
     handleError(error, next) {
@@ -241,7 +266,7 @@ class ProductController {
             next(new exceptions_1.ConflictException(error.message));
         }
         else if (error instanceof service_1.InvalidPriceError) {
-            next(new exceptions_1.ValidationException([
+            next(new exceptions_1.UnprocessableEntityException([
                 { field: 'price', message: error.message },
             ]));
         }
@@ -252,6 +277,9 @@ class ProductController {
             next(new exceptions_1.ValidationException([
                 { field: 'stock', message: error.message },
             ]));
+        }
+        else if (error instanceof exceptions_1.UnprocessableEntityException) {
+            next(error);
         }
         else if (error instanceof exceptions_1.ValidationException) {
             next(error);

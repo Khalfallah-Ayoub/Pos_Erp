@@ -374,6 +374,18 @@ export class ProductService implements IProductService {
   }
 
   /**
+   * Get price history for a product
+   */
+  async getPriceHistory(productId: string): Promise<any[]> {
+    const product = await this.productRepository.findById(productId);
+    if (!product) {
+      throw new ProductNotFoundError(productId);
+    }
+
+    return this.productRepository.getPriceHistory(productId);
+  }
+
+  /**
    * Validate category exists
    */
   async validateCategoryExists(categoryId: string): Promise<void> {

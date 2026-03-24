@@ -63,6 +63,11 @@ export declare class ProductController {
      */
     search: (req: Request, res: Response, next: NextFunction) => Promise<void>;
     /**
+     * GET /api/products/:id/price-history
+     * Get price history for a product
+     */
+    getPriceHistory: (req: Request, res: Response, next: NextFunction) => Promise<void>;
+    /**
      * Helper: Handle service errors and convert to HTTP exceptions
      */
     private handleError;
