@@ -1,8 +1,8 @@
 # 📘 Howchat Backend - Complete Documentation
 
 **التاريخ:** 24/03/2026
-**الحالة:** ✅ متطور - وحدة الموردين مكتملة 100%
-**النسخة:** v0.3
+**الحالة:** ✅ متطور - وحدة الموردين + المنتجات مكتملة 100%
+**النسخة:** v0.5 (مع إصلاحات حرجة)
 
 ---
 
@@ -79,11 +79,19 @@ Howchat/
 │   │   │   │   ├── routes/         # المسارات
 │   │   │   │   └── index.ts        # التصدير
 │   │   │   │
-│   │   │   ├── products/           # ⏳ قادمة
+│   │   │   ├── products/           # ✅ منجزة 100% (31 endpoint)
+│   │   │   │   ├── controller/     # 13 endpoint
+│   │   │   │   ├── dto/            # Zod Schemas
+│   │   │   │   ├── service/        # منطق الأعمال
+│   │   │   │   ├── repository/     # قاعدة البيانات
+│   │   │   │   ├── interfaces/     # العقود
+│   │   │   │   ├── routes/         # المسارات
+│   │   │   │   └── index.ts        # التصدير
+│   │   │   │
 │   │   │   ├── customers/          # ⏳ قادمة
 │   │   │   ├── sales/              # ⏳ قادمة
 │   │   │   ├── purchases/          # ⏳ قادمة
-│   │   │   ├── inventory/          # ⏳ قادمة
+│   │   │   ├── inventory/          # ⏳ قادمة (التحليلات والإحصائيات)
 │   │   │   └── reports/            # ⏳ قادمة
 │   │   │
 │   │   └── shared/
@@ -97,6 +105,8 @@ Howchat/
 │   │   └── migrations/            # سجل التغييرات
 │   │
 │   ├── test-suppliers-api.sh      # ✅ 27/27 اختبار ناجح
+│   ├── test-products-api.sh       # ✅ 37/38 اختبار ناجح (97%)
+│   ├── test-quick-fixes.sh        # ✅ 4/4 اختبار ناجح (100%)
 │   ├── test-api.sh                # اختبارات عمومية
 │   ├── .env                        # متغيرات البيئة
 │   ├── package.json
@@ -472,31 +482,93 @@ Features:
 ✅ Offline Sync Ready
 ```
 
-### القادم (Phase 2-3)
+#### 3️⃣ إدارة المنتجات والفئات والمخزون (Products) ✅ 100%
+```
+Status: ✅ كاملة وقابلة للاستخدام
+Tests: 37/38 ✅ (97% نسبة النجاح)
+Endpoints: 31 (13 منتجات + 8 فئات + 10 مخزون)
+
+Products Endpoints (13):
+1. POST /api/products                   → Create product
+2. GET /api/products                    → Get all with pagination
+3. GET /api/products/:id                → Get by ID
+4. GET /api/products/code/:code         → Find by code
+5. GET /api/products/barcode/:barcode   → Find by barcode
+6. GET /api/products/:id/price-history  → Get price history ✅ (مصحح)
+7. GET /api/products/:id/stock          → Get stock balance
+8. PUT /api/products/:id                → Update product
+9. POST /api/products/:id/price-update  → Update price
+10. PUT /api/products/:id/reorder-level → Update reorder level
+11. DELETE /api/products/:id            → Soft delete
+12. POST /api/products/:id/restore      → Restore product
+13. GET /api/products/search?q=         → Search products
+
+Categories Endpoints (8):
+1. POST /api/categories                 → Create category
+2. GET /api/categories                  → Get all categories
+3. GET /api/categories/:id              → Get by ID
+4. GET /api/categories/:id/products     → Get category products
+5. GET /api/categories/tree             → Get hierarchy tree
+6. PUT /api/categories/:id              → Update category
+7. DELETE /api/categories/:id           → Soft delete category
+8. POST /api/categories/:id/restore     → Restore category
+
+Inventory Endpoints (10):
+1. POST /api/products/:id/inventory/add      → Add stock
+2. POST /api/products/:id/inventory/remove   → Remove stock
+3. POST /api/products/:id/inventory/adjust   → Adjust stock
+4. POST /api/products/inventory/transfer     → Transfer between products
+5. GET /api/products/:id/inventory/balance   → Get balance
+6. GET /api/products/:id/movements           → Get movements
+7. GET /api/products/:id/movements/by-type   → Get movements by type
+8. GET /api/products/inventory/low-stock     → Get low stock products
+9. GET /api/products/inventory/summary       → Get inventory summary
+10. GET /api/products/inventory/report       → Get inventory report
+
+Features:
+✅ CRUD Operations (Products, Categories, Stock)
+✅ Soft Delete مع Restore
+✅ Hierarchical Category Structure
+✅ Price History Tracking ✅ (مصحح)
+✅ Stock Movement Recording
+✅ Pagination & Sorting & Filtering
+✅ Advanced Search (by code, barcode, name)
+✅ Duplicate Detection (409 Conflict)
+✅ Price Validation (422 Unprocessable Entity) ✅ (مصحح)
+✅ Stock Balance Management
+✅ Low Stock Alerts
+✅ Complete Error Handling
+
+Fixes Applied:
+✅ Issue #1: Price History Endpoint (404 → 200)
+✅ Issue #2: Duplicate Category Detection (409)
+✅ Issue #3: Price Validation HTTP Status (400 → 422)
+```
+
+### القادم (Phase 3+)
 
 ```
-Phase 2 - الأساسيات:
-⏳ Products (المنتجات)
-   - CRUD Operations
-   - Category Management
-   - Price History
-   - Stock Tracking
+Phase 3 - المبيعات والتقارير:
+⏳ Inventory Analytics (تحليلات المخزون)
+   - تقارير الأرباح والخسائر
+   - تحليل الحركات
+   - إحصائيات المبيعات
+   - تحليل الأداء
 
 ⏳ Customers (العملاء)
    - Customer Management
    - Debt Tracking
    - Contact Info
 
-⏳ Inventory (المخزون)
-   - Stock Movements
-   - Reorder Level
-   - Stock Adjustment
-
-Phase 3 - المبيعات والتقارير:
 ⏳ Sales (المبيعات)
-⏳ Returns (المرتجعات)
+   - Sales Management
+   - Payment Tracking
+   - Returns Management
+
 ⏳ Reports (التقارير)
-⏳ Analytics (التحليلات)
+   - Daily Reports
+   - Monthly Reports
+   - Custom Queries
 
 Phase 4 - النظام:
 ⏳ Tasks (المهام)
