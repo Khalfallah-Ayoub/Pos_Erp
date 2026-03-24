@@ -13,7 +13,9 @@
     "prisma:seed": "ts-node prisma/seed.ts",
     "db:reset": "prisma migrate reset && npm run prisma:seed",
     "lint": "eslint src/**/*.ts",
-    "test": "jest"
+    "test": "jest",
+    "test:api": "bash test-api.sh",
+    "test:api:ts": "ts-node test-api.ts"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"
