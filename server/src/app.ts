@@ -8,6 +8,7 @@ import { errorHandler, notFoundHandler, loggerMiddleware } from './shared/middle
 // Import route factories
 import { createAuthRoutes, createUserRoutes } from './modules/auth/routes';
 import { createSupplierRoutes } from './modules/suppliers/routes';
+import { createProductRoutes } from './modules/products/routes';
 
 // Import controllers and services
 import { AuthController, UserController } from './modules/auth/controller';
@@ -18,6 +19,11 @@ import { UserRepository, UserPermissionRepository } from './modules/auth/reposit
 import { SupplierController } from './modules/suppliers/controller';
 import { SupplierService } from './modules/suppliers/service';
 import { SupplierRepository } from './modules/suppliers/repository';
+
+// Import Products module
+import { ProductController, CategoryController, InventoryController } from './modules/products/controller';
+import { ProductService, CategoryService, InventoryService } from './modules/products/service';
+import { ProductRepository, CategoryRepository, StockMovementRepository } from './modules/products/repository';
 
 import { prisma } from './config/database';
 
@@ -96,6 +102,19 @@ export function createApp(): Application {
   const supplierService = new SupplierService(supplierRepository);
   const supplierController = new SupplierController(supplierService);
 
+  // Products Module Dependencies
+  const productRepository = new ProductRepository(prisma);
+  const categoryRepository = new CategoryRepository(prisma);
+  const inventoryRepository = new StockMovementRepository(prisma);
+
+  const productService = new ProductService(productRepository, categoryRepository);
+  const categoryService = new CategoryService(categoryRepository);
+  const inventoryService = new InventoryService(inventoryRepository, productRepository);
+
+  const productController = new ProductController(productService);
+  const categoryController = new CategoryController(categoryService);
+  const inventoryController = new InventoryController(inventoryService, productService);
+
   // ===========================================
   // Routes
   // ===========================================
@@ -109,6 +128,7 @@ export function createApp(): Application {
   app.use('/auth', createAuthRoutes(authController, userController));
   app.use('/users', createUserRoutes(userController));
   app.use('/suppliers', createSupplierRoutes(supplierController));
+  app.use('/api', createProductRoutes(productController, categoryController, inventoryController));
 
   // ===========================================
   // Error Handlers

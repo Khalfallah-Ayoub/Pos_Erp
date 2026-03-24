@@ -12,10 +12,20 @@ const config_1 = require("./config");
 const middleware_1 = require("./shared/middleware");
 // Import route factories
 const routes_1 = require("./modules/auth/routes");
+const routes_2 = require("./modules/suppliers/routes");
+const routes_3 = require("./modules/products/routes");
 // Import controllers and services
 const controller_1 = require("./modules/auth/controller");
 const service_1 = require("./modules/auth/service");
 const repository_1 = require("./modules/auth/repository");
+// Import Supplier module
+const controller_2 = require("./modules/suppliers/controller");
+const service_2 = require("./modules/suppliers/service");
+const repository_2 = require("./modules/suppliers/repository");
+// Import Products module
+const controller_3 = require("./modules/products/controller");
+const service_3 = require("./modules/products/service");
+const repository_3 = require("./modules/products/repository");
 const database_1 = require("./config/database");
 /**
  * Create Express Application
@@ -70,6 +80,20 @@ function createApp() {
     // Controllers
     const authController = new controller_1.AuthController(authService, userService);
     const userController = new controller_1.UserController(userService);
+    // Supplier Dependencies
+    const supplierRepository = new repository_2.SupplierRepository(database_1.prisma);
+    const supplierService = new service_2.SupplierService(supplierRepository);
+    const supplierController = new controller_2.SupplierController(supplierService);
+    // Products Module Dependencies
+    const productRepository = new repository_3.ProductRepository(database_1.prisma);
+    const categoryRepository = new repository_3.CategoryRepository(database_1.prisma);
+    const inventoryRepository = new repository_3.StockMovementRepository(database_1.prisma);
+    const productService = new service_3.ProductService(productRepository, categoryRepository);
+    const categoryService = new service_3.CategoryService(categoryRepository);
+    const inventoryService = new service_3.InventoryService(inventoryRepository, productRepository);
+    const productController = new controller_3.ProductController(productService);
+    const categoryController = new controller_3.CategoryController(categoryService);
+    const inventoryController = new controller_3.InventoryController(inventoryService, productService);
     // ===========================================
     // Routes
     // ===========================================
@@ -80,6 +104,8 @@ function createApp() {
     // API Routes
     app.use('/auth', (0, routes_1.createAuthRoutes)(authController, userController));
     app.use('/users', (0, routes_1.createUserRoutes)(userController));
+    app.use('/suppliers', (0, routes_2.createSupplierRoutes)(supplierController));
+    app.use('/api', (0, routes_3.createProductRoutes)(productController, categoryController, inventoryController));
     // ===========================================
     // Error Handlers
     // ===========================================
