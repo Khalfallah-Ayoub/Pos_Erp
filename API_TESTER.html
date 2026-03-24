@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Howchat API Tester - أداة اختبار API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1em;
+            font-family: 'Courier New', monospace;
+            direction: ltr;
+        }
+
+        .form-group textarea {
+            min-height: 200px;
+            resize: vertical;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: #48bb78;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #38a169;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(72, 187, 120, 0.4);
+        }
+
+        .btn-danger {
+            background: #f56565;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #e53e3e;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(245, 101, 101, 0.4);
+        }
+
+        .btn-secondary {
+            background: #cbd5e0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #a0aec0;
+        }
+
+        .response-container {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f7fafc;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .response-container h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .response-content {
+            background: white;
+            padding: 15px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            white-space: pre-wrap;
+            word-break: break-all;
+            color: #333;
+            border: 1px solid #e2e8f0;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .status-success {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .status-error {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+
+        .status-loading {
+            background: #bee3f8;
+            color: #2c5282;
+        }
+
+        .token-info {
+            background: #edf2f7;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .token-info p {
+            margin: 5px 0;
+            font-size: 0.9em;
+            color: #2d3748;
+        }
+
+        .token-info code {
+            background: white;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            color: #667eea;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e2e8f0;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 10px 15px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-weight: 600;
+            color: #718096;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-btn:hover {
+            color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .example-code {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Howchat API Tester</h1>
+            <p>أداة اختبار API لنظام إدارة المحل الشامل</p>
+        </div>
+
+        <div class="main-grid">
+            <!-- Login Panel -->
+            <div class="card">
+                <h2>🔐 تسجيل الدخول</h2>
+
+                <div class="form-group">
+                    <label for="username">اسم المستخدم</label>
+                    <input type="text" id="username" placeholder="مثال: admin" value="admin">
+                </div>
+
+                <div class="form-group">
+                    <label for="password">كلمة المرور</label>
+                    <input type="password" id="password" placeholder="مثال: Password123" value="Password123">
+                </div>
+
+                <div class="form-group">
+                    <label for="baseUrl">Base URL</label>
+                    <input type="text" id="baseUrl" placeholder="http://localhost:3000" value="http://localhost:3000">
+                </div>
+
+                <button class="btn-primary btn-full" onclick="login()">تسجيل الدخول</button>
+
+                <div id="loginResponse"></div>
+
+                <div class="token-info" id="tokenInfo" style="display: none;">
+                    <p><strong>🔑 Access Token:</strong></p>
+                    <p><code id="accessTokenDisplay" style="word-break: break-all; display: block;"></code></p>
+                    <p style="margin-top: 10px;"><strong>🔄 Refresh Token:</strong></p>
+                    <p><code id="refreshTokenDisplay" style="word-break: break-all; display: block;"></code></p>
+                </div>
+            </div>
+
+            <!-- Create User Panel -->
+            <div class="card">
+                <h2>👤 إنشاء مستخدم</h2>
+
+                <div class="form-group">
+                    <label for="newUsername">اسم المستخدم</label>
+                    <input type="text" id="newUsername" placeholder="john_worker">
+                </div>
+
+                <div class="form-group">
+                    <label for="newPassword">كلمة المرور</label>
+                    <input type="password" id="newPassword" placeholder="Password123">
+                </div>
+
+                <div class="form-group">
+                    <label for="fullName">الاسم الكامل</label>
+                    <input type="text" id="fullName" placeholder="جون محمد علي">
+                </div>
+
+                <div class="form-group">
+                    <label for="email">البريد الإلكتروني</label>
+                    <input type="email" id="email" placeholder="john@example.com">
+                </div>
+
+                <div class="form-group">
+                    <label for="phone">رقم الهاتف</label>
+                    <input type="text" id="phone" placeholder="+966501234567">
+                </div>
+
+                <div class="form-group">
+                    <label for="role">الدور</label>
+                    <select id="role">
+                        <option value="WORKER">موظف</option>
+                        <option value="ADMIN">مدير</option>
+                        <option value="DELIVERY_SUPERVISOR">مشرف توصيل</option>
+                    </select>
+                </div>
+
+                <button class="btn-success btn-full" onclick="createUser()">إنشاء المستخدم</button>
+
+                <div id="createResponse"></div>
+            </div>
+        </div>
+
+        <!-- API Tester -->
+        <div class="card">
+            <h2>📡 اختبار API</h2>
+
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('basicEndpoints')">الـ Endpoints الأساسية</button>
+                <button class="tab-btn" onclick="switchTab('userEndpoints')">إدارة المستخدمين</button>
+                <button class="tab-btn" onclick="switchTab('permissionEndpoints')">الصلاحيات</button>
+            </div>
+
+            <!-- Basic Endpoints -->
+            <div id="basicEndpoints" class="tab-content active">
+                <h3>الـ Endpoints الأساسية</h3>
+
+                <div class="form-group">
+                    <label for="basicMethod">الطريقة (Method)</label>
+                    <select id="basicMethod">
+                        <option value="GET">GET</option>
+                        <option value="POST">POST</option>
+                        <option value="PUT">PUT</option>
+                        <option value="DELETE">DELETE</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="basicEndpoint">الـ Endpoint</label>
+                    <select id="basicEndpoint">
+                        <option value="/auth/me">GET /auth/me - الحصول على بيانات المستخدم الحالي</option>
+                        <option value="/auth/logout">POST /auth/logout - تسجيل الخروج</option>
+                        <option value="/auth/refresh">POST /auth/refresh - تجديد التوكن</option>
+                        <option value="/users">GET /users - الحصول على جميع المستخدمين</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="basicBody">Body (JSON)</label>
+                    <textarea id="basicBody" placeholder="{}" rows="5"></textarea>
+                </div>
+
+                <button class="btn-primary btn-full" onclick="testBasicEndpoint()">اختبار</button>
+                <div id="basicResponse"></div>
+            </div>
+
+            <!-- User Endpoints -->
+            <div id="userEndpoints" class="tab-content">
+                <h3>إدارة المستخدمين</h3>
+
+                <div class="form-group">
+                    <label for="userId">معرف المستخدم (UUID)</label>
+                    <input type="text" id="userId" placeholder="paste-user-uuid-here">
+                </div>
+
+                <select id="userAction" style="width: 100%; padding: 10px; margin-bottom: 15px; border-radius: 5px; border: 1px solid #ddd;">
+                    <option value="">اختر إجراء</option>
+                    <option value="get">الحصول على المستخدم</option>
+                    <option value="update">تحديث المستخدم</option>
+                    <option value="delete">حذف المستخدم</option>
+                    <option value="activate">تفعيل المستخدم</option>
+                    <option value="suspend">إيقاف المستخدم</option>
+                </select>
+
+                <div class="form-group">
+                    <label for="userUpdateBody">Body (JSON)</label>
+                    <textarea id="userUpdateBody" placeholder="{}" rows="5"></textarea>
+                </div>
+
+                <button class="btn-primary btn-full" onclick="testUserEndpoint()">تنفيذ الإجراء</button>
+                <div id="userResponse"></div>
+            </div>
+
+            <!-- Permission Endpoints -->
+            <div id="permissionEndpoints" class="tab-content">
+                <h3>إدارة الصلاحيات</h3>
+
+                <div class="form-group">
+                    <label for="permUserId">معرف المستخدم (UUID)</label>
+                    <input type="text" id="permUserId" placeholder="paste-user-uuid-here">
+                </div>
+
+                <select id="permAction" style="width: 100%; padding: 10px; margin-bottom: 15px; border-radius: 5px; border: 1px solid #ddd;">
+                    <option value="">اختر إجراء</option>
+                    <option value="get">الحصول على الصلاحيات</option>
+                    <option value="update">تحديث الصلاحيات</option>
+                </select>
+
+                <div class="form-group">
+                    <label for="permUpdateBody">Permissions (JSON)</label>
+                    <textarea id="permUpdateBody" placeholder="{}" rows="8"></textarea>
+                </div>
+
+                <button class="btn-primary btn-full" onclick="testPermissionEndpoint()">تنفيذ الإجراء</button>
+                <div id="permResponse"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let accessToken = '';
+        let baseUrl = 'http://localhost:3000';
+
+        function updateBaseUrl() {
+            baseUrl = document.getElementById('baseUrl').value;
+        }
+
+        async function login() {
+            updateBaseUrl();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const responseDiv = document.getElementById('loginResponse');
+
+            try {
+                responseDiv.innerHTML = '<div class="status-badge status-loading">جاري المعالجة...</div>';
+
+                const response = await fetch(`${baseUrl}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    accessToken = data.data.tokens.accessToken;
+                    const refreshToken = data.data.tokens.refreshToken;
+
+                    document.getElementById('tokenInfo').style.display = 'block';
+                    document.getElementById('accessTokenDisplay').textContent = accessToken;
+                    document.getElementById('refreshTokenDisplay').textContent = refreshToken;
+
+                    responseDiv.innerHTML = '<div class="status-badge status-success">✅ تم تسجيل الدخول بنجاح!</div>';
+                    responseDiv.innerHTML += `<div class="response-container"><div class="response-content">${JSON.stringify(data, null, 2)}</div></div>`;
+                } else {
+                    responseDiv.innerHTML = '<div class="status-badge status-error">❌ فشل تسجيل الدخول</div>';
+                    responseDiv.innerHTML += `<div class="response-container"><div class="response-content">${JSON.stringify(data, null, 2)}</div></div>`;
+                }
+            } catch (error) {
+                responseDiv.innerHTML = `<div class="status-badge status-error">❌ خطأ: ${error.message}</div>`;
+            }
+        }
+
+        async function createUser() {
+            if (!accessToken) {
+                alert('يجب تسجيل الدخول أولاً!');
+                return;
+            }
+
+            updateBaseUrl();
+            const responseDiv = document.getElementById('createResponse');
+
+            try {
+                responseDiv.innerHTML = '<div class="status-badge status-loading">جاري المعالجة...</div>';
+
+                const userData = {
+                    username: document.getElementById('newUsername').value,
+                    password: document.getElementById('newPassword').value,
+                    fullName: document.getElementById('fullName').value,
+                    email: document.getElementById('email').value || null,
+                    phone: document.getElementById('phone').value || null,
+                    role: document.getElementById('role').value,
+                    monthlySalary: null,
+                    salaryPayDay: null,
+                    permissions: [
+                        {
+                            feature: 'INSTANT_SALE',
+                            canView: true,
+                            canCreate: true,
+                            canEdit: false,
+                            canDelete: false
+                        }
+                    ]
+                };
+
+                const response = await fetch(`${baseUrl}/users`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${accessToken}`
+                    },
+                    body: JSON.stringify(userData)
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    responseDiv.innerHTML = '<div class="status-badge status-success">✅ تم إنشاء المستخدم بنجاح!</div>';
+                } else {
+                    responseDiv.innerHTML = '<div class="status-badge status-error">❌ فشل إنشاء المستخدم</div>';
+                }
+
+                responseDiv.innerHTML += `<div class="response-container"><div class="response-content">${JSON.stringify(data, null, 2)}</div></div>`;
+            } catch (error) {
+                responseDiv.innerHTML = `<div class="status-badge status-error">❌ خطأ: ${error.message}</div>`;
+            }
+        }
+
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        async function testBasicEndpoint() {
+            if (!accessToken) {
+                alert('يجب تسجيل الدخول أولاً!');
+                return;
+            }
+
+            updateBaseUrl();
+            const method = document.getElementById('basicMethod').value;
+            const endpoint = document.getElementById('basicEndpoint').value;
+            const body = document.getElementById('basicBody').value;
+            const responseDiv = document.getElementById('basicResponse');
+
+            try {
+                responseDiv.innerHTML = '<div class="status-badge status-loading">جاري المعالجة...</div>';
+
+                const options = {
+                    method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${accessToken}`
+                    }
+                };
+
+                if (body && (method === 'POST' || method === 'PUT')) {
+                    options.body = body;
+                }
+
+                const response = await fetch(`${baseUrl}${endpoint}`, options);
+                const data = await response.json();
+
+                if (response.ok) {
+                    responseDiv.innerHTML = '<div class="status-badge status-success">✅ نجح الطلب!</div>';
+                } else {
+                    responseDiv.innerHTML = '<div class="status-badge status-error">❌ فشل الطلب</div>';
+                }
+
+                responseDiv.innerHTML += `<div class="response-container"><div class="response-content">${JSON.stringify(data, null, 2)}</div></div>`;
+            } catch (error) {
+                responseDiv.innerHTML = `<div class="status-badge status-error">❌ خطأ: ${error.message}</div>`;
+            }
+        }
+
+        async function testUserEndpoint() {
+            if (!accessToken) {
+                alert('يجب تسجيل الدخول أولاً!');
+                return;
+            }
+
+            updateBaseUrl();
+            const userId = document.getElementById('userId').value;
+            const action = document.getElementById('userAction').value;
+            const body = document.getElementById('userUpdateBody').value;
+            const responseDiv = document.getElementById('userResponse');
+
+            if (!userId) {
+                alert('يجب إدخال معرف المستخدم!');
+                return;
+            }
+
+            if (!action) {
+                alert('يجب اختيار إجراء!');
+                return;
+            }
+
+            try {
+                responseDiv.innerHTML = '<div class="status-badge status-loading">جاري المعالجة...</div>';
+
+                let endpoint, method;
+
+                switch(action) {
+                    case 'get':
+                        endpoint = `/users/${userId}`;
+                        method = 'GET';
+                        break;
+                    case 'update':
+                        endpoint = `/users/${userId}`;
+                        method = 'PUT';
+                        break;
+                    case 'delete':
+                        endpoint = `/users/${userId}`;
+                        method = 'DELETE';
+                        break;
+                    case 'activate':
+                        endpoint = `/users/${userId}/activate`;
+                        method = 'POST';
+                        break;
+                    case 'suspend':
+                        endpoint = `/users/${userId}/suspend`;
+                        method = 'POST';
+                        break;
+                }
+
+                const options = {
+                    method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${accessToken}`
+                    }
+                };
+
+                if (body && (method === 'POST' || method === 'PUT')) {
+                    options.body = body;
+                }
+
+                const response = await fetch(`${baseUrl}${endpoint}`, options);
+                const data = await response.json();
+
+                if (response.ok) {
+                    responseDiv.innerHTML = '<div class="status-badge status-success">✅ نجح الطلب!</div>';
+                } else {
+                    responseDiv.innerHTML = '<div class="status-badge status-error">❌ فشل الطلب</div>';
+                }
+
+                responseDiv.innerHTML += `<div class="response-container"><div class="response-content">${JSON.stringify(data, null, 2)}</div></div>`;
+            } catch (error) {
+                responseDiv.innerHTML = `<div class="status-badge status-error">❌ خطأ: ${error.message}</div>`;
+            }
+        }
+
+        async function testPermissionEndpoint() {
+            if (!accessToken) {
+                alert('يجب تسجيل الدخول أولاً!');
+                return;
+            }
+
+            updateBaseUrl();
+            const userId = document.getElementById('permUserId').value;
+            const action = document.getElementById('permAction').value;
+            const body = document.getElementById('permUpdateBody').value;
+            const responseDiv = document.getElementById('permResponse');
+
+            if (!userId) {
+                alert('يجب إدخال معرف المستخدم!');
+                return;
+            }
+
+            if (!action) {
+                alert('يجب اختيار إجراء!');
+                return;
+            }
+
+            try {
+                responseDiv.innerHTML = '<div class="status-badge status-loading">جاري المعالجة...</div>';
+
+                let endpoint, method;
+
+                switch(action) {
+                    case 'get':
+                        endpoint = `/users/${userId}/permissions`;
+                        method = 'GET';
+                        break;
+                    case 'update':
+                        endpoint = `/users/${userId}/permissions`;
+                        method = 'PUT';
+                        break;
+                }
+
+                const options = {
+                    method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${accessToken}`
+                    }
+                };
+
+                if (body && method === 'PUT') {
+                    options.body = body;
+                }
+
+                const response = await fetch(`${baseUrl}${endpoint}`, options);
+                const data = await response.json();
+
+                if (response.ok) {
+                    responseDiv.innerHTML = '<div class="status-badge status-success">✅ نجح الطلب!</div>';
+                } else {
+                    responseDiv.innerHTML = '<div class="status-badge status-error">❌ فشل الطلب</div>';
+                }
+
+                responseDiv.innerHTML += `<div class="response-container"><div class="response-content">${JSON.stringify(data, null, 2)}</div></div>`;
+            } catch (error) {
+                responseDiv.innerHTML = `<div class="status-badge status-error">❌ خطأ: ${error.message}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>

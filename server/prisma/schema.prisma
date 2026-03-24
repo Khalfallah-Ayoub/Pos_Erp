@@ -1,0 +1,1079 @@
+// =============================================================================
+// Howchat - نظام إدارة المحل الشامل
+// قاعدة البيانات الرئيسية
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =============================================================================
+// 1. إدارة المستخدمين والصلاحيات
+// =============================================================================
+
+// أنواع المستخدمين
+enum UserRole {
+  ADMIN           // المدير - صلاحيات كاملة
+  WORKER          // العامل/البائع في المحل
+  DELIVERY_SUPERVISOR  // مشرف التوصيل
+}
+
+// حالة المستخدم
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+// المستخدمين الرئيسيين
+model User {
+  id                String      @id @default(uuid())
+  username          String      @unique
+  email             String?     @unique
+  phone             String?     @unique
+  passwordHash      String
+  fullName          String
+  role              UserRole
+  status            UserStatus  @default(ACTIVE)
+
+  // للإشعارات Firebase
+  fcmToken          String?     // Firebase Cloud Messaging Token
+  deviceId          String?     // معرف الجهاز
+
+  // معلومات إضافية للعاملين والموصلين
+  monthlySalary     Decimal?    @db.Decimal(10, 2)
+  salaryPayDay      Int?        // يوم صرف الراتب من الشهر (1-31)
+  hireDate          DateTime?
+
+  // العلاقات
+  permissions       UserPermission[]
+  assignedTasks     Task[]          @relation("AssignedTo")
+  createdTasks      Task[]          @relation("CreatedBy")
+  sales             Sale[]
+  notifications     Notification[]
+  salaryRecords     SalaryRecord[]
+  syncLogs          SyncLog[]
+  createdPurchaseOrders PurchaseOrder[] @relation("PurchaseOrderCreatedBy")
+  approvedPurchaseOrders PurchaseOrder[] @relation("PurchaseOrderApprovedBy")
+  openedShifts      Shift[]         @relation("ShiftOpenedBy")
+  closedShifts      Shift[]         @relation("ShiftClosedBy")
+  createdExpenses   Expense[]       @relation("ExpenseCreatedBy")
+  processedReturns  SaleReturn[]    @relation("SaleReturnProcessedBy")
+  priceChanges      ProductPriceHistory[]
+
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  deletedAt         DateTime?
+  createdById       String?
+
+  @@index([role])
+  @@index([status])
+}
+
+// =============================================================================
+// 2. نظام الصلاحيات المرن
+// =============================================================================
+
+// الصفحات/الميزات المتاحة في النظام
+enum FeatureType {
+  INSTANT_SALE      // البيع الفوري
+  INVENTORY         // المخزون
+  CUSTOMERS         // العملاء
+  REPORTS           // التقارير
+  EMPLOYEES         // إدارة العاملين
+  TASKS             // المهمات
+  SETTINGS          // الإعدادات
+  DELIVERY          // التوصيل
+  PRODUCTS          // المنتجات
+  DEBTS             // الديون
+}
+
+// صلاحيات المستخدم (يحددها الأدمين لكل عامل)
+model UserPermission {
+  id          String      @id @default(uuid())
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  feature     FeatureType
+  canView     Boolean     @default(false)
+  canCreate   Boolean     @default(false)
+  canEdit     Boolean     @default(false)
+  canDelete   Boolean     @default(false)
+
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@unique([userId, feature])
+  @@index([userId])
+}
+
+// =============================================================================
+// 3. إدارة المنتجات والمخزون
+// =============================================================================
+
+// فئات المنتجات
+model Category {
+  id          String    @id @default(uuid())
+  name        String
+  description String?
+  parentId    String?
+  parent      Category? @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryHierarchy")
+  products    Product[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  @@index([parentId])
+}
+
+// المنتجات
+model Product {
+  id              String    @id @default(uuid())
+  name            String
+  description     String?
+  barcode         String?   @unique
+  sku             String?   @unique  // Stock Keeping Unit
+
+  // التسعير
+  costPrice       Decimal   @db.Decimal(10, 2)  // سعر الشراء
+  sellingPrice    Decimal   @db.Decimal(10, 2)  // سعر البيع
+  wholesalePrice  Decimal?  @db.Decimal(10, 2)  // سعر الجملة
+
+  // المخزون
+  currentStock    Int       @default(0)
+  minStock        Int       @default(0)  // الحد الأدنى للتنبيه
+  maxStock        Int?      // الحد الأقصى
+  unit            String    @default("قطعة")  // وحدة القياس
+
+  // العلاقات
+  categoryId      String?
+  category        Category? @relation(fields: [categoryId], references: [id])
+  saleItems       SaleItem[]
+  stockMovements  StockMovement[]
+  purchaseOrderItems PurchaseOrderItem[]
+  returnItems     SaleReturnItem[]
+  priceHistory    ProductPriceHistory[]
+
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+
+  @@index([categoryId])
+  @@index([barcode])
+  @@index([isActive])
+}
+
+// حركات المخزون
+enum StockMovementType {
+  PURCHASE      // شراء/إضافة
+  SALE          // بيع
+  RETURN        // مرتجع
+  ADJUSTMENT    // تعديل يدوي
+  DAMAGE        // تالف
+  TRANSFER      // نقل
+}
+
+model StockMovement {
+  id          String            @id @default(uuid())
+  productId   String
+  product     Product           @relation(fields: [productId], references: [id])
+  type        StockMovementType
+  quantity    Int               // موجب للإضافة، سالب للنقص
+  previousStock Int
+  newStock    Int
+  reason      String?
+  reference   String?           // رقم مرجعي (فاتورة، إلخ)
+
+  createdAt   DateTime          @default(now())
+  createdById String?
+
+  @@index([productId])
+  @@index([type])
+  @@index([createdAt])
+}
+
+// =============================================================================
+// 4. إدارة العملاء
+// =============================================================================
+
+model Customer {
+  id              String    @id @default(uuid())
+  name            String
+  phone           String?
+  email           String?
+  address         String?
+
+  // الموقع الجغرافي للتوصيل
+  latitude        Decimal?  @db.Decimal(10, 8)
+  longitude       Decimal?  @db.Decimal(11, 8)
+  locationNote    String?   // ملاحظات الموقع
+
+  // المالية
+  totalPurchases  Decimal   @default(0) @db.Decimal(12, 2)
+  totalDebt       Decimal   @default(0) @db.Decimal(12, 2)
+  creditLimit     Decimal?  @db.Decimal(10, 2)
+
+  notes           String?
+
+  // العلاقات
+  sales           Sale[]
+  debts           Debt[]
+  deliveryTasks   Task[]
+  saleReturns     SaleReturn[]
+
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+
+  @@index([phone])
+  @@index([name])
+}
+
+// =============================================================================
+// 5. المبيعات والفواتير
+// =============================================================================
+
+// طرق الدفع
+enum PaymentMethod {
+  CASH          // نقدي فوري
+  DEFERRED      // مؤجل (دين)
+  MIXED         // مزدوج (جزء نقدي + جزء دين)
+  CARD          // بطاقة
+  TRANSFER      // تحويل
+}
+
+// حالة البيع
+enum SaleStatus {
+  PENDING       // في الانتظار
+  COMPLETED     // مكتملة
+  CANCELLED     // ملغاة
+  REFUNDED      // مسترجعة
+}
+
+// المبيعات/الفواتير
+model Sale {
+  id              String        @id @default(uuid())
+  invoiceNumber   String        @unique
+
+  // العميل (اختياري للبيع السريع)
+  customerId      String?
+  customer        Customer?     @relation(fields: [customerId], references: [id])
+
+  // البائع
+  sellerId        String
+  seller          User          @relation(fields: [sellerId], references: [id])
+
+  // الوردية (الصندوق)
+  shiftId         String?
+  shift           Shift?        @relation(fields: [shiftId], references: [id])
+
+  // المبالغ
+  subtotal        Decimal       @db.Decimal(12, 2)  // المجموع قبل الخصم
+  discountAmount  Decimal       @default(0) @db.Decimal(10, 2)
+  discountPercent Decimal?      @db.Decimal(5, 2)
+  taxAmount       Decimal       @default(0) @db.Decimal(10, 2)
+  total           Decimal       @db.Decimal(12, 2)  // المجموع النهائي
+
+  // الدفع
+  paymentMethod   PaymentMethod
+  paidAmount      Decimal       @db.Decimal(12, 2)  // المبلغ المدفوع
+  remainingAmount Decimal       @default(0) @db.Decimal(12, 2)  // المتبقي (دين)
+
+  status          SaleStatus    @default(COMPLETED)
+  notes           String?
+
+  // للتوصيل
+  needsDelivery   Boolean       @default(false)
+  deliveryTask    Task?
+
+  // العلاقات
+  items           SaleItem[]
+  debt            Debt?
+  returns         SaleReturn[]
+
+  // للمزامنة Offline
+  localId         String?       // معرف محلي قبل المزامنة
+  isSynced        Boolean       @default(true)
+  syncedAt        DateTime?
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  deletedAt       DateTime?
+
+  @@index([customerId])
+  @@index([sellerId])
+  @@index([shiftId])
+  @@index([createdAt])
+  @@index([status])
+  @@index([isSynced])
+}
+
+// عناصر الفاتورة
+model SaleItem {
+  id          String    @id @default(uuid())
+  saleId      String
+  sale        Sale      @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product   @relation(fields: [productId], references: [id])
+
+  quantity    Int
+  unitPrice   Decimal   @db.Decimal(10, 2)  // السعر وقت البيع
+  costPrice   Decimal   @db.Decimal(10, 2)  // التكلفة وقت البيع (للتقارير)
+  originalCostPrice Decimal @db.Decimal(10, 2) // سعر التكلفة الأصلي لحظة البيع
+  discount    Decimal   @default(0) @db.Decimal(10, 2)
+  total       Decimal   @db.Decimal(12, 2)
+  returnItems SaleReturnItem[]
+  deletedAt   DateTime?
+
+  @@index([saleId])
+  @@index([productId])
+}
+
+// =============================================================================
+// 6. إدارة الديون
+// =============================================================================
+
+enum DebtStatus {
+  PENDING       // قائم
+  PARTIALLY_PAID // مدفوع جزئياً
+  PAID          // مسدد بالكامل
+  CANCELLED     // ملغي
+}
+
+model Debt {
+  id              String      @id @default(uuid())
+  customerId      String
+  customer        Customer    @relation(fields: [customerId], references: [id])
+  saleId          String?     @unique
+  sale            Sale?       @relation(fields: [saleId], references: [id])
+
+  originalAmount  Decimal     @db.Decimal(12, 2)
+  paidAmount      Decimal     @default(0) @db.Decimal(12, 2)
+  remainingAmount Decimal     @db.Decimal(12, 2)
+
+  status          DebtStatus  @default(PENDING)
+  dueDate         DateTime?
+  notes           String?
+
+  payments        DebtPayment[]
+
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  deletedAt       DateTime?
+
+  @@index([customerId])
+  @@index([status])
+  @@index([dueDate])
+}
+
+// دفعات الديون
+model DebtPayment {
+  id          String        @id @default(uuid())
+  debtId      String
+  debt        Debt          @relation(fields: [debtId], references: [id], onDelete: Cascade)
+  amount      Decimal       @db.Decimal(12, 2)
+  method      PaymentMethod
+  notes       String?
+
+  receivedById String?
+
+  createdAt   DateTime      @default(now())
+
+  @@index([debtId])
+  @@index([createdAt])
+}
+
+// =============================================================================
+// 7. المصاريف والموردين والمشتريات
+// =============================================================================
+
+enum ExpenseCategory {
+  RENT
+  ELECTRICITY
+  INTERNET
+  SALARY
+  MAINTENANCE
+  LOSS
+  DAMAGE
+  TRANSPORT
+  OTHER
+}
+
+enum ExpenseStatus {
+  PENDING
+  PAID
+  CANCELLED
+}
+
+model Expense {
+  id              String          @id @default(uuid())
+  title           String
+  description     String?
+  category        ExpenseCategory
+  status          ExpenseStatus   @default(PAID)
+
+  amount          Decimal         @db.Decimal(12, 2)
+  expenseDate     DateTime        @default(now())
+
+  supplierId      String?
+  supplier        Supplier?       @relation(fields: [supplierId], references: [id])
+  purchaseOrderId String?
+  purchaseOrder   PurchaseOrder?  @relation(fields: [purchaseOrderId], references: [id])
+
+  shiftId         String?
+  shift           Shift?          @relation(fields: [shiftId], references: [id])
+
+  createdById     String?
+  createdBy       User?           @relation("ExpenseCreatedBy", fields: [createdById], references: [id])
+
+  attachmentUrls  String[]        @default([])
+  notes           String?
+
+  localId         String?
+  isSynced        Boolean         @default(true)
+  syncedAt        DateTime?
+
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  deletedAt       DateTime?
+
+  @@index([category])
+  @@index([expenseDate])
+  @@index([supplierId])
+  @@index([shiftId])
+  @@index([isSynced])
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  ORDERED
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CANCELLED
+}
+
+enum PurchasePaymentStatus {
+  UNPAID
+  PARTIALLY_PAID
+  PAID
+}
+
+model Supplier {
+  id              String            @id @default(uuid())
+  name            String
+  phone           String?
+  email           String?
+  address         String?
+  taxNumber       String?
+  notes           String?
+
+  balance         Decimal           @default(0) @db.Decimal(12, 2)
+  isActive        Boolean           @default(true)
+
+  purchaseOrders  PurchaseOrder[]
+  expenses        Expense[]
+  payments        PurchasePayment[]
+
+  localId         String?
+  isSynced        Boolean           @default(true)
+  syncedAt        DateTime?
+
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  deletedAt       DateTime?
+
+  @@index([name])
+  @@index([phone])
+  @@index([isActive])
+  @@index([isSynced])
+}
+
+model PurchaseOrder {
+  id              String                @id @default(uuid())
+  orderNumber     String                @unique
+
+  supplierId      String
+  supplier        Supplier              @relation(fields: [supplierId], references: [id])
+
+  createdById     String
+  createdBy       User                  @relation("PurchaseOrderCreatedBy", fields: [createdById], references: [id])
+  approvedById    String?
+  approvedBy      User?                 @relation("PurchaseOrderApprovedBy", fields: [approvedById], references: [id])
+
+  status          PurchaseOrderStatus   @default(DRAFT)
+
+  subtotal        Decimal               @db.Decimal(12, 2)
+  discountAmount  Decimal               @default(0) @db.Decimal(10, 2)
+  taxAmount       Decimal               @default(0) @db.Decimal(10, 2)
+  total           Decimal               @db.Decimal(12, 2)
+
+  paidAmount      Decimal               @default(0) @db.Decimal(12, 2)
+  remainingAmount Decimal               @db.Decimal(12, 2)
+  paymentStatus   PurchasePaymentStatus @default(UNPAID)
+
+  orderedAt       DateTime              @default(now())
+  expectedAt      DateTime?
+  receivedAt      DateTime?
+  notes           String?
+
+  items           PurchaseOrderItem[]
+  payments        PurchasePayment[]
+  expenses        Expense[]
+
+  localId         String?
+  isSynced        Boolean               @default(true)
+  syncedAt        DateTime?
+
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  deletedAt       DateTime?
+
+  @@index([supplierId])
+  @@index([createdById])
+  @@index([status])
+  @@index([orderedAt])
+  @@index([isSynced])
+}
+
+model PurchaseOrderItem {
+  id              String         @id @default(uuid())
+  purchaseOrderId String
+  purchaseOrder   PurchaseOrder  @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+
+  productId       String
+  product         Product        @relation(fields: [productId], references: [id])
+
+  quantity        Int
+  receivedQuantity Int           @default(0)
+  unitCost        Decimal        @db.Decimal(10, 2)
+  total           Decimal        @db.Decimal(12, 2)
+  expiryDate      DateTime?
+
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  deletedAt       DateTime?
+
+  @@index([purchaseOrderId])
+  @@index([productId])
+}
+
+model PurchasePayment {
+  id              String         @id @default(uuid())
+  purchaseOrderId String
+  purchaseOrder   PurchaseOrder  @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+
+  supplierId      String
+  supplier        Supplier       @relation(fields: [supplierId], references: [id])
+
+  amount          Decimal        @db.Decimal(12, 2)
+  method          PaymentMethod
+  reference       String?
+  notes           String?
+
+  receivedById    String?
+  paidAt          DateTime       @default(now())
+
+  localId         String?
+  isSynced        Boolean        @default(true)
+  syncedAt        DateTime?
+
+  createdAt       DateTime       @default(now())
+  deletedAt       DateTime?
+
+  @@index([purchaseOrderId])
+  @@index([supplierId])
+  @@index([paidAt])
+  @@index([isSynced])
+}
+
+// =============================================================================
+// 8. المرتجعات
+// =============================================================================
+
+enum ReturnStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+enum RefundMethod {
+  CASH
+  STORE_CREDIT
+  EXCHANGE
+  TRANSFER
+}
+
+model SaleReturn {
+  id               String       @id @default(uuid())
+  returnNumber     String       @unique
+
+  saleId           String
+  sale             Sale         @relation(fields: [saleId], references: [id])
+  customerId       String?
+  customer         Customer?    @relation(fields: [customerId], references: [id])
+
+  processedById    String?
+  processedBy      User?        @relation("SaleReturnProcessedBy", fields: [processedById], references: [id])
+
+  reason           String?
+  status           ReturnStatus @default(COMPLETED)
+
+  subtotal         Decimal      @db.Decimal(12, 2)
+  discountAmount   Decimal      @default(0) @db.Decimal(10, 2)
+  totalRefund      Decimal      @db.Decimal(12, 2)
+  refundMethod     RefundMethod?
+  restockToInventory Boolean    @default(true)
+  notes            String?
+
+  items            SaleReturnItem[]
+
+  localId          String?
+  isSynced         Boolean      @default(true)
+  syncedAt         DateTime?
+
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  deletedAt        DateTime?
+
+  @@index([saleId])
+  @@index([customerId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([isSynced])
+}
+
+model SaleReturnItem {
+  id               String      @id @default(uuid())
+  saleReturnId     String
+  saleReturn       SaleReturn  @relation(fields: [saleReturnId], references: [id], onDelete: Cascade)
+
+  saleItemId       String?
+  saleItem         SaleItem?   @relation(fields: [saleItemId], references: [id])
+  productId        String
+  product          Product     @relation(fields: [productId], references: [id])
+
+  quantity         Int
+  restockedQuantity Int        @default(0)
+  unitRefund       Decimal     @db.Decimal(10, 2)
+  unitCostAtReturn Decimal     @db.Decimal(10, 2)
+  totalRefund      Decimal     @db.Decimal(12, 2)
+
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  deletedAt        DateTime?
+
+  @@index([saleReturnId])
+  @@index([saleItemId])
+  @@index([productId])
+}
+
+// =============================================================================
+// 9. الورديات والصندوق
+// =============================================================================
+
+enum ShiftStatus {
+  OPEN
+  CLOSED
+  RECONCILED
+}
+
+model Shift {
+  id              String      @id @default(uuid())
+  shiftNumber     String      @unique
+
+  openedById      String
+  openedBy        User        @relation("ShiftOpenedBy", fields: [openedById], references: [id])
+  closedById      String?
+  closedBy        User?       @relation("ShiftClosedBy", fields: [closedById], references: [id])
+
+  status          ShiftStatus @default(OPEN)
+
+  openingCash     Decimal     @db.Decimal(12, 2)
+  expectedCash    Decimal     @default(0) @db.Decimal(12, 2)
+  actualCash      Decimal?    @db.Decimal(12, 2)
+  cashDifference  Decimal?    @db.Decimal(12, 2)
+
+  totalSales      Decimal     @default(0) @db.Decimal(12, 2)
+  totalRefunds    Decimal     @default(0) @db.Decimal(12, 2)
+  totalExpenses   Decimal     @default(0) @db.Decimal(12, 2)
+  totalIn         Decimal     @default(0) @db.Decimal(12, 2)
+  totalOut        Decimal     @default(0) @db.Decimal(12, 2)
+
+  openedAt        DateTime    @default(now())
+  closedAt        DateTime?
+  notes           String?
+
+  sales           Sale[]
+  expenses        Expense[]
+
+  localId         String?
+  isSynced        Boolean     @default(true)
+  syncedAt        DateTime?
+
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  deletedAt       DateTime?
+
+  @@index([openedById])
+  @@index([closedById])
+  @@index([status])
+  @@index([openedAt])
+  @@index([isSynced])
+}
+
+// =============================================================================
+// 10. تاريخ الأسعار
+// =============================================================================
+
+model ProductPriceHistory {
+  id              String    @id @default(uuid())
+  productId       String
+  product         Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  costPrice       Decimal   @db.Decimal(10, 2)
+  sellingPrice    Decimal   @db.Decimal(10, 2)
+  wholesalePrice  Decimal?  @db.Decimal(10, 2)
+
+  changedById     String?
+  changedBy       User?     @relation(fields: [changedById], references: [id])
+  reason          String?
+
+  effectiveFrom   DateTime  @default(now())
+
+  localId         String?
+  isSynced        Boolean   @default(true)
+  syncedAt        DateTime?
+
+  createdAt       DateTime  @default(now())
+  deletedAt       DateTime?
+
+  @@index([productId])
+  @@index([effectiveFrom])
+  @@index([isSynced])
+}
+
+// =============================================================================
+// 11. نظام المهمات
+// =============================================================================
+
+enum TaskType {
+  DELIVERY      // مهمة توصيل
+  STORE_TASK    // مهمة في المحل
+  GENERAL       // مهمة عامة
+}
+
+enum TaskStatus {
+  PENDING           // في الانتظار
+  ASSIGNED          // تم تعيينها
+  PICKED_UP         // تم أخذها من المحل
+  IN_PROGRESS       // جاري التنفيذ
+  COMPLETED         // مكتملة
+  CANCELLED         // ملغاة
+  FAILED            // فشلت
+}
+
+enum TaskPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+model Task {
+  id              String        @id @default(uuid())
+  title           String
+  description     String?
+  type            TaskType
+  status          TaskStatus    @default(PENDING)
+  priority        TaskPriority  @default(NORMAL)
+
+  // من أنشأ المهمة
+  createdById     String
+  createdBy       User          @relation("CreatedBy", fields: [createdById], references: [id])
+
+  // المكلف بالمهمة
+  assignedToId    String?
+  assignedTo      User?         @relation("AssignedTo", fields: [assignedToId], references: [id])
+
+  // لمهمات التوصيل
+  customerId      String?
+  customer        Customer?     @relation(fields: [customerId], references: [id])
+  saleId          String?       @unique
+  sale            Sale?         @relation(fields: [saleId], references: [id])
+
+  // الموقع
+  deliveryAddress String?
+  latitude        Decimal?      @db.Decimal(10, 8)
+  longitude       Decimal?      @db.Decimal(11, 8)
+  locationNote    String?
+
+  // الدفع عند التوصيل
+  paymentMethod   PaymentMethod?
+  amountToCollect Decimal?      @db.Decimal(12, 2)
+  amountCollected Decimal?      @db.Decimal(12, 2)
+
+  // التوقيتات
+  scheduledAt     DateTime?     // موعد التنفيذ المحدد
+  pickedUpAt      DateTime?     // وقت أخذ الطلب من المحل
+  completedAt     DateTime?     // وقت الإكمال
+
+  // الملاحظات والتحديثات
+  notes           String?
+  completionNote  String?       // ملاحظة عند الإكمال
+  proofImageUrls  String[]      @default([]) // صور/روابط إثبات التوصيل
+
+  // سجل التحديثات
+  statusHistory   TaskStatusHistory[]
+
+  // للمزامنة
+  localId         String?
+  isSynced        Boolean       @default(true)
+  syncedAt        DateTime?
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  deletedAt       DateTime?
+
+  @@index([assignedToId])
+  @@index([status])
+  @@index([type])
+  @@index([createdAt])
+  @@index([scheduledAt])
+}
+
+// سجل تغييرات حالة المهمة
+model TaskStatusHistory {
+  id          String      @id @default(uuid())
+  taskId      String
+  task        Task        @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  fromStatus  TaskStatus?
+  toStatus    TaskStatus
+  note        String?
+  changedById String?
+
+  createdAt   DateTime    @default(now())
+
+  @@index([taskId])
+  @@index([createdAt])
+}
+
+// =============================================================================
+// 12. نظام الإشعارات
+// =============================================================================
+
+enum NotificationType {
+  SALE_COMPLETED      // تمت عملية بيع
+  TASK_ASSIGNED       // تم تعيين مهمة
+  TASK_UPDATED        // تم تحديث مهمة
+  TASK_COMPLETED      // تمت المهمة
+  DELIVERY_PICKED     // تم أخذ الطلب
+  DELIVERY_COMPLETED  // تم التوصيل
+  PAYMENT_RECEIVED    // تم استلام دفعة
+  STOCK_LOW           // المخزون منخفض
+  DEBT_REMINDER       // تذكير بدين
+  SYSTEM              // إشعار نظام
+  SYNC_COMPLETED      // تمت المزامنة
+}
+
+model Notification {
+  id          String            @id @default(uuid())
+  userId      String
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  type        NotificationType
+  title       String
+  body        String
+  data        Json?             // بيانات إضافية
+
+  isRead      Boolean           @default(false)
+  readAt      DateTime?
+
+  // للـ Firebase
+  fcmSent     Boolean           @default(false)
+  fcmSentAt   DateTime?
+  fcmError    String?
+
+  createdAt   DateTime          @default(now())
+
+  @@index([userId])
+  @@index([isRead])
+  @@index([type])
+  @@index([createdAt])
+}
+
+// =============================================================================
+// 13. إدارة الرواتب
+// =============================================================================
+
+enum SalaryStatus {
+  PENDING   // في الانتظار
+  PAID      // مدفوع
+  PARTIAL   // جزئي
+}
+
+model SalaryRecord {
+  id              String        @id @default(uuid())
+  userId          String
+  user            User          @relation(fields: [userId], references: [id])
+
+  month           Int           // الشهر (1-12)
+  year            Int           // السنة
+
+  baseSalary      Decimal       @db.Decimal(10, 2)
+  bonuses         Decimal       @default(0) @db.Decimal(10, 2)
+  deductions      Decimal       @default(0) @db.Decimal(10, 2)
+  netSalary       Decimal       @db.Decimal(10, 2)
+
+  paidAmount      Decimal       @default(0) @db.Decimal(10, 2)
+  status          SalaryStatus  @default(PENDING)
+  paidAt          DateTime?
+  notes           String?
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([userId, month, year])
+  @@index([userId])
+  @@index([status])
+}
+
+// =============================================================================
+// 14. التقارير والإحصائيات
+// =============================================================================
+
+// ملخص يومي للمبيعات (يُحسب تلقائياً)
+model DailySummary {
+  id              String    @id @default(uuid())
+  date            DateTime  @db.Date
+
+  totalSales      Int       @default(0)       // عدد المبيعات
+  totalRevenue    Decimal   @default(0) @db.Decimal(14, 2)  // الإيرادات
+  totalCost       Decimal   @default(0) @db.Decimal(14, 2)  // التكلفة
+  grossProfit     Decimal   @default(0) @db.Decimal(14, 2)  // الربح الإجمالي
+
+  cashReceived    Decimal   @default(0) @db.Decimal(14, 2)  // النقدي المستلم
+  deferredAmount  Decimal   @default(0) @db.Decimal(14, 2)  // المؤجل (الديون)
+
+  deliveries      Int       @default(0)       // عدد التوصيلات
+  newCustomers    Int       @default(0)       // عملاء جدد
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([date])
+  @@index([date])
+}
+
+// =============================================================================
+// 15. المزامنة والعمل Offline
+// =============================================================================
+
+enum SyncStatus {
+  PENDING   // في انتظار المزامنة
+  SYNCING   // جاري المزامنة
+  SYNCED    // تمت المزامنة
+  FAILED    // فشلت المزامنة
+  CONFLICT  // يوجد تعارض
+}
+
+enum SyncEntityType {
+  SALE
+  TASK
+  PRODUCT
+  CUSTOMER
+  STOCK_MOVEMENT
+  EXPENSE
+  SUPPLIER
+  PURCHASE_ORDER
+  PURCHASE_PAYMENT
+  SALE_RETURN
+  SHIFT
+  PRODUCT_PRICE_HISTORY
+}
+
+// سجل المزامنة
+model SyncLog {
+  id            String          @id @default(uuid())
+  deviceId      String
+  userId        String?
+  user          User?           @relation(fields: [userId], references: [id])
+
+  entityType    SyncEntityType
+  entityId      String          // معرف الكيان
+  localId       String?         // المعرف المحلي قبل المزامنة
+
+  action        String          // CREATE, UPDATE, DELETE
+  data          Json            // البيانات
+
+  status        SyncStatus      @default(PENDING)
+  errorMessage  String?
+
+  createdAt     DateTime        @default(now())
+  syncedAt      DateTime?
+
+  @@index([deviceId])
+  @@index([status])
+  @@index([entityType])
+  @@index([createdAt])
+}
+
+// قائمة الأجهزة المسجلة
+model Device {
+  id            String    @id @default(uuid())
+  deviceId      String    @unique
+  deviceName    String?
+  deviceType    String    // android, ios, desktop
+
+  lastSyncAt    DateTime?
+  lastOnlineAt  DateTime?
+  isOnline      Boolean   @default(false)
+
+  fcmToken      String?
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([deviceId])
+  @@index([isOnline])
+}
+
+// =============================================================================
+// 16. إعدادات النظام
+// =============================================================================
+
+model SystemSettings {
+  id          String    @id @default(uuid())
+  key         String    @unique
+  value       String
+  description String?
+
+  updatedAt   DateTime  @updatedAt
+}
+
+// سجل النشاطات (Audit Log)
+model ActivityLog {
+  id          String    @id @default(uuid())
+  userId      String?
+  action      String    // LOGIN, LOGOUT, CREATE, UPDATE, DELETE, etc.
+  entityType  String?   // User, Product, Sale, etc.
+  entityId    String?
+  details     Json?
+  ipAddress   String?
+  userAgent   String?
+
+  createdAt   DateTime  @default(now())
+
+  @@index([userId])
+  @@index([action])
+  @@index([entityType])
+  @@index([createdAt])
+}

@@ -1,0 +1,430 @@
+{
+  "info": {
+    "_postman_id": "howchat-api-collection",
+    "name": "Howchat API",
+    "description": "Howchat - نظام إدارة المحل الشامل - API Collection",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "🔐 Authentication",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"Password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refresh_token}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/refresh",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "refresh"]
+            }
+          }
+        },
+        {
+          "name": "Get Current User",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "me"]
+            }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/logout",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "logout"]
+            }
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oldPassword\": \"Password123\",\n  \"newPassword\": \"NewPassword123\",\n  \"confirmPassword\": \"NewPassword123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/change-password",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "change-password"]
+            }
+          }
+        },
+        {
+          "name": "Register Device",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fcmToken\": \"firebase-cloud-messaging-token\",\n  \"deviceId\": \"unique-device-id\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/register-device",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "register-device"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "👥 Users Management",
+      "item": [
+        {
+          "name": "Create User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"john_worker\",\n  \"password\": \"Password123\",\n  \"email\": \"john@example.com\",\n  \"phone\": \"+966501234567\",\n  \"fullName\": \"جون محمد علي\",\n  \"role\": \"WORKER\",\n  \"monthlySalary\": 3000,\n  \"salaryPayDay\": 25,\n  \"hireDate\": \"2024-01-15\",\n  \"permissions\": [\n    {\n      \"feature\": \"INSTANT_SALE\",\n      \"canView\": true,\n      \"canCreate\": true,\n      \"canEdit\": true,\n      \"canDelete\": false\n    },\n    {\n      \"feature\": \"INVENTORY\",\n      \"canView\": true,\n      \"canCreate\": true,\n      \"canEdit\": false,\n      \"canDelete\": false\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": ["{{base_url}}"],
+              "path": ["users"]
+            }
+          }
+        },
+        {
+          "name": "Get All Users",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users?page=1&limit=10&role=WORKER&status=ACTIVE",
+              "host": ["{{base_url}}"],
+              "path": ["users"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "role",
+                  "value": "WORKER",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "ACTIVE",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get User by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/user-uuid-here",
+              "host": ["{{base_url}}"],
+              "path": ["users", "user-uuid-here"]
+            }
+          }
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"john_worker_updated\",\n  \"email\": \"john.new@example.com\",\n  \"phone\": \"+966509876543\",\n  \"fullName\": \"جون محمد علي - محدث\",\n  \"role\": \"WORKER\",\n  \"status\": \"ACTIVE\",\n  \"monthlySalary\": 3500,\n  \"salaryPayDay\": 1,\n  \"hireDate\": \"2024-01-15\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users/user-uuid-here",
+              "host": ["{{base_url}}"],
+              "path": ["users", "user-uuid-here"]
+            }
+          }
+        },
+        {
+          "name": "Delete User",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/user-uuid-here",
+              "host": ["{{base_url}}"],
+              "path": ["users", "user-uuid-here"]
+            }
+          }
+        },
+        {
+          "name": "Activate User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/user-uuid-here/activate",
+              "host": ["{{base_url}}"],
+              "path": ["users", "user-uuid-here", "activate"]
+            }
+          }
+        },
+        {
+          "name": "Suspend User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/user-uuid-here/suspend",
+              "host": ["{{base_url}}"],
+              "path": ["users", "user-uuid-here", "suspend"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔒 Permissions",
+      "item": [
+        {
+          "name": "Get User Permissions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/user-uuid-here/permissions",
+              "host": ["{{base_url}}"],
+              "path": ["users", "user-uuid-here", "permissions"]
+            }
+          }
+        },
+        {
+          "name": "Update User Permissions",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"permissions\": [\n    {\n      \"feature\": \"INSTANT_SALE\",\n      \"canView\": true,\n      \"canCreate\": true,\n      \"canEdit\": true,\n      \"canDelete\": true\n    },\n    {\n      \"feature\": \"INVENTORY\",\n      \"canView\": true,\n      \"canCreate\": true,\n      \"canEdit\": true,\n      \"canDelete\": true\n    },\n    {\n      \"feature\": \"CUSTOMERS\",\n      \"canView\": true,\n      \"canCreate\": false,\n      \"canEdit\": false,\n      \"canDelete\": false\n    },\n    {\n      \"feature\": \"REPORTS\",\n      \"canView\": true,\n      \"canCreate\": false,\n      \"canEdit\": false,\n      \"canDelete\": false\n    },\n    {\n      \"feature\": \"EMPLOYEES\",\n      \"canView\": true,\n      \"canCreate\": false,\n      \"canEdit\": false,\n      \"canDelete\": false\n    },\n    {\n      \"feature\": \"TASKS\",\n      \"canView\": true,\n      \"canCreate\": false,\n      \"canEdit\": false,\n      \"canDelete\": false\n    },\n    {\n      \"feature\": \"SETTINGS\",\n      \"canView\": false,\n      \"canCreate\": false,\n      \"canEdit\": false,\n      \"canDelete\": false\n    },\n    {\n      \"feature\": \"DELIVERY\",\n      \"canView\": false,\n      \"canCreate\": false,\n      \"canEdit\": false,\n      \"canDelete\": false\n    },\n    {\n      \"feature\": \"PRODUCTS\",\n      \"canView\": true,\n      \"canCreate\": true,\n      \"canEdit\": true,\n      \"canDelete\": false\n    },\n    {\n      \"feature\": \"DEBTS\",\n      \"canView\": true,\n      \"canCreate\": false,\n      \"canEdit\": false,\n      \"canDelete\": false\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users/user-uuid-here/permissions",
+              "host": ["{{base_url}}"],
+              "path": ["users", "user-uuid-here", "permissions"]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refresh_token",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
