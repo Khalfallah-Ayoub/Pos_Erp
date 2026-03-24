@@ -1,0 +1,1 @@
+{"version":3,"file":"UnauthorizedException.d.ts","sourceRoot":"","sources":["../../../src/shared/exceptions/UnauthorizedException.ts"],"names":[],"mappings":"AAAA,OAAO,EAAE,YAAY,EAAE,MAAM,gBAAgB,CAAC;AAG9C;;;GAGG;AACH,qBAAa,qBAAsB,SAAQ,YAAY;gBACzC,OAAO,GAAE,MAAuC;CAG7D"}

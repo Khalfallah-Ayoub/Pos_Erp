@@ -82,13 +82,13 @@ export interface IAuthPayload {
 export interface ICreateUserDto {
   username: string;
   password: string;
-  email?: string;
-  phone?: string;
+  email?: string | null;
+  phone?: string | null;
   fullName: string;
   role: UserRole;
-  monthlySalary?: number;
-  salaryPayDay?: number;
-  hireDate?: Date;
+  monthlySalary?: number | null;
+  salaryPayDay?: number | null;
+  hireDate?: Date | null;
   permissions?: IPermissionData[];
 }
 
@@ -97,13 +97,13 @@ export interface ICreateUserDto {
  */
 export interface IUpdateUserDto {
   username?: string;
-  email?: string;
-  phone?: string;
+  email?: string | null;
+  phone?: string | null;
   fullName?: string;
   role?: UserRole;
-  monthlySalary?: number;
-  salaryPayDay?: number;
-  hireDate?: Date;
+  monthlySalary?: number | null;
+  salaryPayDay?: number | null;
+  hireDate?: Date | null;
 }
 
 /**

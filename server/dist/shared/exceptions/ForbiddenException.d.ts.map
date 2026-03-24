@@ -1,0 +1,1 @@
+{"version":3,"file":"ForbiddenException.d.ts","sourceRoot":"","sources":["../../../src/shared/exceptions/ForbiddenException.ts"],"names":[],"mappings":"AAAA,OAAO,EAAE,YAAY,EAAE,MAAM,gBAAgB,CAAC;AAG9C;;;GAGG;AACH,qBAAa,kBAAmB,SAAQ,YAAY;gBACtC,OAAO,GAAE,MAA6C;CAGnE"}

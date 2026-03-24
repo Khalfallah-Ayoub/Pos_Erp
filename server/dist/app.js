@@ -1,0 +1,92 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.createApp = createApp;
+const express_1 = __importDefault(require("express"));
+const cors_1 = __importDefault(require("cors"));
+const helmet_1 = __importDefault(require("helmet"));
+const express_rate_limit_1 = __importDefault(require("express-rate-limit"));
+const config_1 = require("./config");
+const middleware_1 = require("./shared/middleware");
+// Import route factories
+const routes_1 = require("./modules/auth/routes");
+// Import controllers and services
+const controller_1 = require("./modules/auth/controller");
+const service_1 = require("./modules/auth/service");
+const repository_1 = require("./modules/auth/repository");
+const database_1 = require("./config/database");
+/**
+ * Create Express Application
+ * Factory Pattern: Creates and configures the Express app
+ */
+function createApp() {
+    const app = (0, express_1.default)();
+    // ===========================================
+    // Security Middlewares
+    // ===========================================
+    // Helmet for security headers
+    app.use((0, helmet_1.default)());
+    // CORS
+    app.use((0, cors_1.default)({
+        origin: config_1.env.corsOrigin,
+        credentials: true,
+        methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+        allowedHeaders: ['Content-Type', 'Authorization'],
+    }));
+    // Rate limiting
+    app.use((0, express_rate_limit_1.default)({
+        windowMs: config_1.env.rateLimit.windowMs,
+        limit: config_1.env.rateLimit.maxRequests,
+        message: {
+            success: false,
+            error: {
+                code: 'RATE_LIMIT_ERROR',
+                message: 'طلبات كثيرة جداً. يرجى المحاولة لاحقاً',
+            },
+        },
+    }));
+    // ===========================================
+    // Body Parsers
+    // ===========================================
+    app.use(express_1.default.json({ limit: '10mb' }));
+    app.use(express_1.default.urlencoded({ extended: true, limit: '10mb' }));
+    // ===========================================
+    // Logger Middleware
+    // ===========================================
+    app.use(middleware_1.loggerMiddleware);
+    // ===========================================
+    // Initialize Dependencies (DI Container)
+    // ===========================================
+    // Repositories
+    const userRepository = new repository_1.UserRepository(database_1.prisma);
+    const permissionRepository = new repository_1.UserPermissionRepository(database_1.prisma);
+    // Services
+    const passwordService = new service_1.PasswordService();
+    const tokenService = new service_1.TokenService();
+    const authService = new service_1.AuthService(userRepository, tokenService, passwordService);
+    const userService = new service_1.UserService(userRepository, permissionRepository, passwordService);
+    // Controllers
+    const authController = new controller_1.AuthController(authService, userService);
+    const userController = new controller_1.UserController(userService);
+    // ===========================================
+    // Routes
+    // ===========================================
+    // Health check
+    app.get('/health', (req, res) => {
+        res.json({ status: 'ok', timestamp: new Date().toISOString() });
+    });
+    // API Routes
+    app.use('/auth', (0, routes_1.createAuthRoutes)(authController, userController));
+    app.use('/users', (0, routes_1.createUserRoutes)(userController));
+    // ===========================================
+    // Error Handlers
+    // ===========================================
+    // 404 handler
+    app.use(middleware_1.notFoundHandler);
+    // Global error handler
+    app.use(middleware_1.errorHandler);
+    return app;
+}
+//# sourceMappingURL=app.js.map

@@ -94,8 +94,8 @@ export function createApp(): Application {
   });
 
   // API Routes
-  app.use('/api/auth', createAuthRoutes(authController, userController));
-  app.use('/api/users', createUserRoutes(userController));
+  app.use('/auth', createAuthRoutes(authController, userController));
+  app.use('/users', createUserRoutes(userController));
 
   // ===========================================
   // Error Handlers

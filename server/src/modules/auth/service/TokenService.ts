@@ -1,4 +1,4 @@
-import jwt from 'jsonwebtoken';
+import jwt, { SignOptions } from 'jsonwebtoken';
 import { ITokenService, IAuthPayload, ITokenPair } from '../interfaces';
 import { env } from '../../../config';
 import { UnauthorizedException } from '../../../shared/exceptions';
@@ -23,13 +23,13 @@ export class TokenService implements ITokenService {
   generateAccessToken(payload: IAuthPayload): string {
     return jwt.sign(payload, this.accessSecret, {
       expiresIn: this.accessExpiresIn,
-    });
+    } as any);
   }
 
   generateRefreshToken(payload: IAuthPayload): string {
     return jwt.sign(payload, this.refreshSecret, {
       expiresIn: this.refreshExpiresIn,
-    });
+    } as any);
   }
 
   generateTokenPair(payload: IAuthPayload): ITokenPair {

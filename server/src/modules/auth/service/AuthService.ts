@@ -3,6 +3,7 @@ import {
   IUserRepository,
   ITokenService,
   IPasswordService,
+  IUser,
   ILoginResult,
   ITokenPair,
   IAuthPayload,
@@ -36,12 +37,6 @@ export class AuthService implements IAuthService {
     if (user.status !== USER_STATUS.ACTIVE) {
       logger.warn(`Login attempt failed: user inactive - ${username}`);
       throw new UnauthorizedException('الحساب غير نشط. يرجى التواصل مع المدير');
-    }
-
-    // Check if user is deleted
-    if (user.deletedAt) {
-      logger.warn(`Login attempt failed: user deleted - ${username}`);
-      throw new UnauthorizedException('اسم المستخدم أو كلمة المرور غير صحيحة');
     }
 
     // Verify password
@@ -88,7 +83,7 @@ export class AuthService implements IAuthService {
     // Check if user still exists and is active
     const user = await this.userRepository.findById(payload.userId);
 
-    if (!user || user.status !== USER_STATUS.ACTIVE || user.deletedAt) {
+    if (!user || user.status !== USER_STATUS.ACTIVE) {
       throw new UnauthorizedException('المستخدم غير موجود أو غير نشط');
     }
 
@@ -108,7 +103,7 @@ export class AuthService implements IAuthService {
     // Optionally verify user still exists and is active
     const user = await this.userRepository.findById(payload.userId);
 
-    if (!user || user.status !== USER_STATUS.ACTIVE || user.deletedAt) {
+    if (!user || user.status !== USER_STATUS.ACTIVE) {
       throw new UnauthorizedException('المستخدم غير موجود أو غير نشط');
     }
 
@@ -151,7 +146,7 @@ export class AuthService implements IAuthService {
     logger.info(`Password changed for user: ${userId}`);
   }
 
-  private toSafeUser(user: { passwordHash: string; [key: string]: unknown }): ISafeUser {
+  private toSafeUser(user: IUser): ISafeUser {
     const { passwordHash, ...safeUser } = user;
     return safeUser as ISafeUser;
   }

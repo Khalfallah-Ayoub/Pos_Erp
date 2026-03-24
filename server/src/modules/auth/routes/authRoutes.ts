@@ -27,7 +27,7 @@ export function createAuthRoutes(
   router.use(authMiddleware);
 
   // Logout
-  router.post('/logout', authController.logout);
+  router.post('/logout', authController.logout); 
 
   // Get current user
   router.get('/me', authController.getCurrentUser);

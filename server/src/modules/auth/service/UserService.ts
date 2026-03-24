@@ -3,6 +3,7 @@ import {
   IUserRepository,
   IUserPermissionRepository,
   IPasswordService,
+  IUser,
   ISafeUser,
   IUserWithPermissions,
   IUserPermission,
@@ -279,7 +280,7 @@ export class UserService implements IUserService {
     }));
   }
 
-  private toSafeUser(user: { passwordHash: string; [key: string]: unknown }): ISafeUser {
+  private toSafeUser(user: IUser): ISafeUser {
     const { passwordHash, ...safeUser } = user;
     return safeUser as ISafeUser;
   }

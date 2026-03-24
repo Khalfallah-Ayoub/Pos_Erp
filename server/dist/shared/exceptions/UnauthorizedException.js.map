@@ -1,0 +1,1 @@
+{"version":3,"file":"UnauthorizedException.js","sourceRoot":"","sources":["../../../src/shared/exceptions/UnauthorizedException.ts"],"names":[],"mappings":";;;AAAA,iDAA8C;AAC9C,sDAAkE;AAElE;;;GAGG;AACH,MAAa,qBAAsB,SAAQ,2BAAY;IACrD,YAAY,UAAkB,8BAA8B;QAC1D,KAAK,CAAC,OAAO,EAAE,uBAAW,CAAC,YAAY,EAAE,uBAAW,CAAC,oBAAoB,CAAC,CAAC;IAC7E,CAAC;CACF;AAJD,sDAIC"}

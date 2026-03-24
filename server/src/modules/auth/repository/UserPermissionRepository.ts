@@ -1,10 +1,9 @@
-import { PrismaClient, Prisma } from '@prisma/client';
+import { PrismaClient, FeatureType } from '@prisma/client';
 import {
   IUserPermissionRepository,
   IUserPermission,
   IPermissionData,
 } from '../interfaces';
-import { FeatureType } from '../../../config/constants';
 
 /**
  * User Permission Repository
@@ -28,7 +27,7 @@ export class UserPermissionRepository implements IUserPermissionRepository {
       where: {
         userId_feature: {
           userId,
-          feature: feature as Prisma.EnumFeatureTypeFieldUpdateOperationsInput['set'],
+          feature,
         },
       },
     });
@@ -40,12 +39,12 @@ export class UserPermissionRepository implements IUserPermissionRepository {
       where: {
         userId_feature: {
           userId,
-          feature: permission.feature as Prisma.EnumFeatureTypeFieldUpdateOperationsInput['set'],
+          feature: permission.feature,
         },
       },
       create: {
         userId,
-        feature: permission.feature as Prisma.EnumFeatureTypeFieldUpdateOperationsInput['set'],
+        feature: permission.feature,
         canView: permission.canView,
         canCreate: permission.canCreate,
         canEdit: permission.canEdit,
@@ -69,12 +68,12 @@ export class UserPermissionRepository implements IUserPermissionRepository {
           where: {
             userId_feature: {
               userId,
-              feature: permission.feature as Prisma.EnumFeatureTypeFieldUpdateOperationsInput['set'],
+              feature: permission.feature,
             },
           },
           create: {
             userId,
-            feature: permission.feature as Prisma.EnumFeatureTypeFieldUpdateOperationsInput['set'],
+            feature: permission.feature,
             canView: permission.canView,
             canCreate: permission.canCreate,
             canEdit: permission.canEdit,
@@ -103,7 +102,7 @@ export class UserPermissionRepository implements IUserPermissionRepository {
       where: {
         userId_feature: {
           userId,
-          feature: feature as Prisma.EnumFeatureTypeFieldUpdateOperationsInput['set'],
+          feature,
         },
       },
     });

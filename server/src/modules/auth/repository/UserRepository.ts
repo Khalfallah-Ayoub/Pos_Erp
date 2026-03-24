@@ -1,4 +1,4 @@
-import { PrismaClient, Prisma } from '@prisma/client';
+import { PrismaClient, Prisma, UserRole, UserStatus } from '@prisma/client';
 import {
   IUserRepository,
   IUser,
@@ -7,7 +7,6 @@ import {
   IUpdateUserData,
   IUserQueryOptions,
 } from '../interfaces';
-import { UserRole, UserStatus } from '../../../config/constants';
 
 /**
  * User Repository
@@ -19,7 +18,7 @@ export class UserRepository implements IUserRepository {
 
   async findById(id: string): Promise<IUser | null> {
     const user = await this.prisma.user.findUnique({
-      where: { id, deletedAt: null },
+      where: { id },
     });
     return user as IUser | null;
   }
@@ -33,14 +32,14 @@ export class UserRepository implements IUserRepository {
 
   async findByEmail(email: string): Promise<IUser | null> {
     const user = await this.prisma.user.findFirst({
-      where: { email, deletedAt: null },
+      where: { email },
     });
     return user as IUser | null;
   }
 
   async findByPhone(phone: string): Promise<IUser | null> {
     const user = await this.prisma.user.findFirst({
-      where: { phone, deletedAt: null },
+      where: { phone },
     });
     return user as IUser | null;
   }
@@ -49,12 +48,12 @@ export class UserRepository implements IUserRepository {
     const user = await this.prisma.user.create({
       data: {
         username: data.username,
-        email: data.email,
-        phone: data.phone,
+        email: data.email || null,
+        phone: data.phone || null,
         passwordHash: data.passwordHash,
         fullName: data.fullName,
-        role: data.role as Prisma.EnumUserRoleFieldUpdateOperationsInput['set'],
-        status: (data.status || UserStatus.ACTIVE) as Prisma.EnumUserStatusFieldUpdateOperationsInput['set'],
+        role: data.role as UserRole,
+        status: (data.status || UserStatus.ACTIVE) as UserStatus,
         monthlySalary: data.monthlySalary,
         salaryPayDay: data.salaryPayDay,
         hireDate: data.hireDate,
@@ -69,12 +68,12 @@ export class UserRepository implements IUserRepository {
       where: { id },
       data: {
         ...(data.username && { username: data.username }),
-        ...(data.email !== undefined && { email: data.email }),
-        ...(data.phone !== undefined && { phone: data.phone }),
+        ...(data.email !== undefined && { email: data.email || null }),
+        ...(data.phone !== undefined && { phone: data.phone || null }),
         ...(data.passwordHash && { passwordHash: data.passwordHash }),
         ...(data.fullName && { fullName: data.fullName }),
-        ...(data.role && { role: data.role as Prisma.EnumUserRoleFieldUpdateOperationsInput['set'] }),
-        ...(data.status && { status: data.status as Prisma.EnumUserStatusFieldUpdateOperationsInput['set'] }),
+        ...(data.role && { role: data.role as UserRole }),
+        ...(data.status && { status: data.status as UserStatus }),
         ...(data.monthlySalary !== undefined && { monthlySalary: data.monthlySalary }),
         ...(data.salaryPayDay !== undefined && { salaryPayDay: data.salaryPayDay }),
         ...(data.hireDate !== undefined && { hireDate: data.hireDate }),
@@ -92,7 +91,7 @@ export class UserRepository implements IUserRepository {
   async softDelete(id: string): Promise<void> {
     await this.prisma.user.update({
       where: { id },
-      data: { deletedAt: new Date(), status: 'INACTIVE' as Prisma.EnumUserStatusFieldUpdateOperationsInput['set'] },
+      data: { status: UserStatus.INACTIVE },
     });
   }
 
@@ -102,9 +101,8 @@ export class UserRepository implements IUserRepository {
     const skip = (page - 1) * limit;
 
     const where: Prisma.UserWhereInput = {
-      ...(options?.includeDeleted ? {} : { deletedAt: null }),
-      ...(options?.role && { role: options.role as Prisma.EnumUserRoleFieldUpdateOperationsInput['set'] }),
-      ...(options?.status && { status: options.status as Prisma.EnumUserStatusFieldUpdateOperationsInput['set'] }),
+      ...(options?.role && { role: options.role as UserRole }),
+      ...(options?.status && { status: options.status as UserStatus }),
       ...(options?.search && {
         OR: [
           { username: { contains: options.search, mode: 'insensitive' as Prisma.QueryMode } },
@@ -131,9 +129,8 @@ export class UserRepository implements IUserRepository {
   async findByRole(role: UserRole): Promise<IUser[]> {
     const users = await this.prisma.user.findMany({
       where: {
-        role: role as Prisma.EnumUserRoleFieldUpdateOperationsInput['set'],
-        deletedAt: null,
-        status: 'ACTIVE' as Prisma.EnumUserStatusFieldUpdateOperationsInput['set'],
+        role,
+        status: UserStatus.ACTIVE,
       },
     });
     return users as IUser[];
@@ -141,7 +138,7 @@ export class UserRepository implements IUserRepository {
 
   async findWithPermissions(id: string): Promise<IUserWithPermissions | null> {
     const user = await this.prisma.user.findUnique({
-      where: { id, deletedAt: null },
+      where: { id },
       include: { permissions: true },
     });
     return user as IUserWithPermissions | null;

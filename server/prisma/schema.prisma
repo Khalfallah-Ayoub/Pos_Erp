@@ -18,16 +18,19 @@ datasource db {
 
 // أنواع المستخدمين
 enum UserRole {
-  ADMIN           // المدير - صلاحيات كاملة
-  WORKER          // العامل/البائع في المحل
-  DELIVERY_SUPERVISOR  // مشرف التوصيل
+  ADMIN
+  WORKER
+  DELIVERY_SUPERVISOR
+
+  @@map("user_role")
 }
 
-// حالة المستخدم
 enum UserStatus {
   ACTIVE
   INACTIVE
   SUSPENDED
+
+  @@map("user_status")
 }
 
 // المستخدمين الرئيسيين
@@ -36,41 +39,63 @@ model User {
   username          String      @unique
   email             String?     @unique
   phone             String?     @unique
-  passwordHash      String
-  fullName          String
+  passwordHash      String      @map("password_hash")
+  fullName          String      @map("full_name")
   role              UserRole
   status            UserStatus  @default(ACTIVE)
 
   // للإشعارات Firebase
-  fcmToken          String?     // Firebase Cloud Messaging Token
-  deviceId          String?     // معرف الجهاز
+  fcmToken          String?     @map("fcm_token")   // Firebase Cloud Messaging Token
+  deviceId          String?     @map("device_id")   // معرف الجهاز
 
   // معلومات إضافية للعاملين والموصلين
-  monthlySalary     Decimal?    @db.Decimal(10, 2)
-  salaryPayDay      Int?        // يوم صرف الراتب من الشهر (1-31)
-  hireDate          DateTime?
+  monthlySalary     Decimal?    @db.Decimal(10, 2) @map("monthly_salary")
+  salaryPayDay      Int?        @map("salary_pay_day")  // يوم صرف الراتب من الشهر (1-31)
+  hireDate          DateTime?   @map("hire_date")
 
   // العلاقات
   permissions       UserPermission[]
-  assignedTasks     Task[]          @relation("AssignedTo")
-  createdTasks      Task[]          @relation("CreatedBy")
-  sales             Sale[]
+  createdByUser     User?       @relation("UserCreatedBy", fields: [createdById], references: [id])
+  createdUsers      User[]      @relation("UserCreatedBy")
+
+  // Sales relations
+  sales             Sale[]      @relation("SaleSeller")
+
+  // Expense relations
+  expenses          Expense[]   @relation("ExpenseCreatedBy")
+
+  // Purchase Order relations
+  purchaseOrdersCreated  PurchaseOrder[] @relation("PurchaseOrderCreatedBy")
+  purchaseOrdersApproved PurchaseOrder[] @relation("PurchaseOrderApprovedBy")
+
+  // Sale Return relations
+  saleReturnsProcessed SaleReturn[] @relation("SaleReturnProcessedBy")
+
+  // Shift relations
+  shiftsOpened      Shift[]     @relation("ShiftOpenedBy")
+  shiftsClosed      Shift[]     @relation("ShiftClosedBy")
+
+  // Product Price History relations
+  priceHistoryChanges ProductPriceHistory[] @relation("ProductPriceHistoryChangedBy")
+
+  // Task relations
+  tasksCreated      Task[]      @relation("CreatedBy")
+  tasksAssigned     Task[]      @relation("AssignedTo")
+
+  // Notification relations
   notifications     Notification[]
+
+  // Salary records
   salaryRecords     SalaryRecord[]
+
+  // Sync logs
   syncLogs          SyncLog[]
-  createdPurchaseOrders PurchaseOrder[] @relation("PurchaseOrderCreatedBy")
-  approvedPurchaseOrders PurchaseOrder[] @relation("PurchaseOrderApprovedBy")
-  openedShifts      Shift[]         @relation("ShiftOpenedBy")
-  closedShifts      Shift[]         @relation("ShiftClosedBy")
-  createdExpenses   Expense[]       @relation("ExpenseCreatedBy")
-  processedReturns  SaleReturn[]    @relation("SaleReturnProcessedBy")
-  priceChanges      ProductPriceHistory[]
 
-  createdAt         DateTime    @default(now())
-  updatedAt         DateTime    @updatedAt
-  deletedAt         DateTime?
-  createdById       String?
+  createdAt         DateTime    @default(now()) @map("created_at")
+  updatedAt         DateTime    @default(now()) @updatedAt @map("updated_at")
+  createdById       String?     @map("created_by_id")
 
+  @@map("users")
   @@index([role])
   @@index([status])
 }
@@ -81,32 +106,38 @@ model User {
 
 // الصفحات/الميزات المتاحة في النظام
 enum FeatureType {
-  INSTANT_SALE      // البيع الفوري
-  INVENTORY         // المخزون
-  CUSTOMERS         // العملاء
-  REPORTS           // التقارير
-  EMPLOYEES         // إدارة العاملين
-  TASKS             // المهمات
-  SETTINGS          // الإعدادات
-  DELIVERY          // التوصيل
-  PRODUCTS          // المنتجات
-  DEBTS             // الديون
+  INSTANT_SALE
+  INVENTORY
+  CUSTOMERS
+  REPORTS
+  EMPLOYEES
+  TASKS
+  SETTINGS
+  DELIVERY
+  PRODUCTS
+  DEBTS
+  SUPPLIERS
+  PURCHASES
+  RETURNS
+
+  @@map("feature_type")
 }
 
 // صلاحيات المستخدم (يحددها الأدمين لكل عامل)
 model UserPermission {
   id          String      @id @default(uuid())
-  userId      String
+  userId      String      @map("user_id")
   user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   feature     FeatureType
-  canView     Boolean     @default(false)
-  canCreate   Boolean     @default(false)
-  canEdit     Boolean     @default(false)
-  canDelete   Boolean     @default(false)
+  canView     Boolean     @default(false) @map("can_view")
+  canCreate   Boolean     @default(false) @map("can_create")
+  canEdit     Boolean     @default(false) @map("can_edit")
+  canDelete   Boolean     @default(false) @map("can_delete")
 
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
 
+  @@map("user_permissions")
   @@unique([userId, feature])
   @@index([userId])
 }
@@ -130,6 +161,7 @@ model Category {
   deletedAt   DateTime?
 
   @@index([parentId])
+  @@map("categories")
 }
 
 // المنتجات
@@ -168,16 +200,19 @@ model Product {
   @@index([categoryId])
   @@index([barcode])
   @@index([isActive])
+  @@map("products")
 }
 
 // حركات المخزون
 enum StockMovementType {
-  PURCHASE      // شراء/إضافة
-  SALE          // بيع
-  RETURN        // مرتجع
-  ADJUSTMENT    // تعديل يدوي
-  DAMAGE        // تالف
-  TRANSFER      // نقل
+  PURCHASE
+  SALE
+  RETURN
+  ADJUSTMENT
+  DAMAGE
+  TRANSFER
+
+  @@map("stock_movement_type")
 }
 
 model StockMovement {
@@ -197,6 +232,7 @@ model StockMovement {
   @@index([productId])
   @@index([type])
   @@index([createdAt])
+  @@map("stock_movements")
 }
 
 // =============================================================================
@@ -235,6 +271,7 @@ model Customer {
 
   @@index([phone])
   @@index([name])
+  @@map("customers")
 }
 
 // =============================================================================
@@ -243,19 +280,23 @@ model Customer {
 
 // طرق الدفع
 enum PaymentMethod {
-  CASH          // نقدي فوري
-  DEFERRED      // مؤجل (دين)
-  MIXED         // مزدوج (جزء نقدي + جزء دين)
-  CARD          // بطاقة
-  TRANSFER      // تحويل
+  CASH
+  DEFERRED
+  MIXED
+  CARD
+  TRANSFER
+
+  @@map("payment_method")
 }
 
 // حالة البيع
 enum SaleStatus {
-  PENDING       // في الانتظار
-  COMPLETED     // مكتملة
-  CANCELLED     // ملغاة
-  REFUNDED      // مسترجعة
+  PENDING
+  COMPLETED
+  CANCELLED
+  REFUNDED
+
+  @@map("sale_status")
 }
 
 // المبيعات/الفواتير
@@ -269,7 +310,7 @@ model Sale {
 
   // البائع
   sellerId        String
-  seller          User          @relation(fields: [sellerId], references: [id])
+  seller          User          @relation("SaleSeller", fields: [sellerId], references: [id])
 
   // الوردية (الصندوق)
   shiftId         String?
@@ -314,6 +355,7 @@ model Sale {
   @@index([createdAt])
   @@index([status])
   @@index([isSynced])
+  @@map("sales")
 }
 
 // عناصر الفاتورة
@@ -335,6 +377,7 @@ model SaleItem {
 
   @@index([saleId])
   @@index([productId])
+  @@map("sale_items")
 }
 
 // =============================================================================
@@ -342,10 +385,12 @@ model SaleItem {
 // =============================================================================
 
 enum DebtStatus {
-  PENDING       // قائم
-  PARTIALLY_PAID // مدفوع جزئياً
-  PAID          // مسدد بالكامل
-  CANCELLED     // ملغي
+  PENDING
+  PARTIALLY_PAID
+  PAID
+  CANCELLED
+
+  @@map("debt_status")
 }
 
 model Debt {
@@ -372,6 +417,7 @@ model Debt {
   @@index([customerId])
   @@index([status])
   @@index([dueDate])
+  @@map("debts")
 }
 
 // دفعات الديون
@@ -389,6 +435,7 @@ model DebtPayment {
 
   @@index([debtId])
   @@index([createdAt])
+  @@map("debt_payments")
 }
 
 // =============================================================================
@@ -450,6 +497,7 @@ model Expense {
   @@index([supplierId])
   @@index([shiftId])
   @@index([isSynced])
+  @@map("expenses")
 }
 
 enum PurchaseOrderStatus {
@@ -494,6 +542,7 @@ model Supplier {
   @@index([phone])
   @@index([isActive])
   @@index([isSynced])
+  @@map("suppliers")
 }
 
 model PurchaseOrder {
@@ -541,6 +590,7 @@ model PurchaseOrder {
   @@index([status])
   @@index([orderedAt])
   @@index([isSynced])
+  @@map("purchase_orders")
 }
 
 model PurchaseOrderItem {
@@ -563,6 +613,7 @@ model PurchaseOrderItem {
 
   @@index([purchaseOrderId])
   @@index([productId])
+  @@map("purchase_order_items")
 }
 
 model PurchasePayment {
@@ -592,6 +643,7 @@ model PurchasePayment {
   @@index([supplierId])
   @@index([paidAt])
   @@index([isSynced])
+  @@map("supplier_payments")
 }
 
 // =============================================================================
@@ -649,6 +701,7 @@ model SaleReturn {
   @@index([status])
   @@index([createdAt])
   @@index([isSynced])
+  @@map("customer_returns")
 }
 
 model SaleReturnItem {
@@ -674,6 +727,7 @@ model SaleReturnItem {
   @@index([saleReturnId])
   @@index([saleItemId])
   @@index([productId])
+  @@map("customer_return_items")
 }
 
 // =============================================================================
@@ -728,6 +782,7 @@ model Shift {
   @@index([status])
   @@index([openedAt])
   @@index([isSynced])
+  @@map("shifts")
 }
 
 // =============================================================================
@@ -744,7 +799,7 @@ model ProductPriceHistory {
   wholesalePrice  Decimal?  @db.Decimal(10, 2)
 
   changedById     String?
-  changedBy       User?     @relation(fields: [changedById], references: [id])
+  changedBy       User?     @relation("ProductPriceHistoryChangedBy", fields: [changedById], references: [id])
   reason          String?
 
   effectiveFrom   DateTime  @default(now())
@@ -759,6 +814,7 @@ model ProductPriceHistory {
   @@index([productId])
   @@index([effectiveFrom])
   @@index([isSynced])
+  @@map("product_price_history")
 }
 
 // =============================================================================
@@ -766,19 +822,23 @@ model ProductPriceHistory {
 // =============================================================================
 
 enum TaskType {
-  DELIVERY      // مهمة توصيل
-  STORE_TASK    // مهمة في المحل
-  GENERAL       // مهمة عامة
+  DELIVERY
+  STORE_TASK
+  GENERAL
+
+  @@map("task_type")
 }
 
 enum TaskStatus {
-  PENDING           // في الانتظار
-  ASSIGNED          // تم تعيينها
-  PICKED_UP         // تم أخذها من المحل
-  IN_PROGRESS       // جاري التنفيذ
-  COMPLETED         // مكتملة
-  CANCELLED         // ملغاة
-  FAILED            // فشلت
+  PENDING
+  ASSIGNED
+  PICKED_UP
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  FAILED
+
+  @@map("task_status")
 }
 
 enum TaskPriority {
@@ -786,6 +846,8 @@ enum TaskPriority {
   NORMAL
   HIGH
   URGENT
+
+  @@map("task_priority")
 }
 
 model Task {
@@ -848,6 +910,7 @@ model Task {
   @@index([type])
   @@index([createdAt])
   @@index([scheduledAt])
+  @@map("tasks")
 }
 
 // سجل تغييرات حالة المهمة
@@ -864,6 +927,7 @@ model TaskStatusHistory {
 
   @@index([taskId])
   @@index([createdAt])
+  @@map("task_status_history")
 }
 
 // =============================================================================
@@ -871,17 +935,19 @@ model TaskStatusHistory {
 // =============================================================================
 
 enum NotificationType {
-  SALE_COMPLETED      // تمت عملية بيع
-  TASK_ASSIGNED       // تم تعيين مهمة
-  TASK_UPDATED        // تم تحديث مهمة
-  TASK_COMPLETED      // تمت المهمة
-  DELIVERY_PICKED     // تم أخذ الطلب
-  DELIVERY_COMPLETED  // تم التوصيل
-  PAYMENT_RECEIVED    // تم استلام دفعة
-  STOCK_LOW           // المخزون منخفض
-  DEBT_REMINDER       // تذكير بدين
-  SYSTEM              // إشعار نظام
-  SYNC_COMPLETED      // تمت المزامنة
+  SALE_COMPLETED
+  TASK_ASSIGNED
+  TASK_UPDATED
+  TASK_COMPLETED
+  DELIVERY_PICKED
+  DELIVERY_COMPLETED
+  PAYMENT_RECEIVED
+  STOCK_LOW
+  DEBT_REMINDER
+  SYSTEM
+  SYNC_COMPLETED
+
+  @@map("notification_type")
 }
 
 model Notification {
@@ -908,6 +974,7 @@ model Notification {
   @@index([isRead])
   @@index([type])
   @@index([createdAt])
+  @@map("notifications")
 }
 
 // =============================================================================
@@ -915,9 +982,11 @@ model Notification {
 // =============================================================================
 
 enum SalaryStatus {
-  PENDING   // في الانتظار
-  PAID      // مدفوع
-  PARTIAL   // جزئي
+  PENDING
+  PAID
+  PARTIAL
+
+  @@map("salary_status")
 }
 
 model SalaryRecord {
@@ -944,6 +1013,7 @@ model SalaryRecord {
   @@unique([userId, month, year])
   @@index([userId])
   @@index([status])
+  @@map("salary_records")
 }
 
 // =============================================================================
@@ -971,6 +1041,7 @@ model DailySummary {
 
   @@unique([date])
   @@index([date])
+  @@map("daily_summaries")
 }
 
 // =============================================================================
@@ -978,11 +1049,13 @@ model DailySummary {
 // =============================================================================
 
 enum SyncStatus {
-  PENDING   // في انتظار المزامنة
-  SYNCING   // جاري المزامنة
-  SYNCED    // تمت المزامنة
-  FAILED    // فشلت المزامنة
-  CONFLICT  // يوجد تعارض
+  PENDING
+  SYNCING
+  SYNCED
+  FAILED
+  CONFLICT
+
+  @@map("sync_status")
 }
 
 enum SyncEntityType {
@@ -991,13 +1064,10 @@ enum SyncEntityType {
   PRODUCT
   CUSTOMER
   STOCK_MOVEMENT
-  EXPENSE
-  SUPPLIER
   PURCHASE_ORDER
-  PURCHASE_PAYMENT
-  SALE_RETURN
-  SHIFT
-  PRODUCT_PRICE_HISTORY
+  RETURN
+
+  @@map("sync_entity_type")
 }
 
 // سجل المزامنة
@@ -1024,6 +1094,7 @@ model SyncLog {
   @@index([status])
   @@index([entityType])
   @@index([createdAt])
+  @@map("sync_logs")
 }
 
 // قائمة الأجهزة المسجلة
@@ -1044,6 +1115,7 @@ model Device {
 
   @@index([deviceId])
   @@index([isOnline])
+  @@map("devices")
 }
 
 // =============================================================================
@@ -1057,6 +1129,8 @@ model SystemSettings {
   description String?
 
   updatedAt   DateTime  @updatedAt
+
+  @@map("system_settings")
 }
 
 // سجل النشاطات (Audit Log)
@@ -1076,4 +1150,5 @@ model ActivityLog {
   @@index([action])
   @@index([entityType])
   @@index([createdAt])
+  @@map("activity_logs")
 }
