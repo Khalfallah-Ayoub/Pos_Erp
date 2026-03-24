@@ -7,11 +7,18 @@ import { errorHandler, notFoundHandler, loggerMiddleware } from './shared/middle
 
 // Import route factories
 import { createAuthRoutes, createUserRoutes } from './modules/auth/routes';
+import { createSupplierRoutes } from './modules/suppliers/routes';
 
 // Import controllers and services
 import { AuthController, UserController } from './modules/auth/controller';
 import { AuthService, UserService, PasswordService, TokenService } from './modules/auth/service';
 import { UserRepository, UserPermissionRepository } from './modules/auth/repository';
+
+// Import Supplier module
+import { SupplierController } from './modules/suppliers/controller';
+import { SupplierService } from './modules/suppliers/service';
+import { SupplierRepository } from './modules/suppliers/repository';
+
 import { prisma } from './config/database';
 
 /**
@@ -84,6 +91,11 @@ export function createApp(): Application {
   const authController = new AuthController(authService, userService);
   const userController = new UserController(userService);
 
+  // Supplier Dependencies
+  const supplierRepository = new SupplierRepository(prisma);
+  const supplierService = new SupplierService(supplierRepository);
+  const supplierController = new SupplierController(supplierService);
+
   // ===========================================
   // Routes
   // ===========================================
@@ -96,6 +108,7 @@ export function createApp(): Application {
   // API Routes
   app.use('/auth', createAuthRoutes(authController, userController));
   app.use('/users', createUserRoutes(userController));
+  app.use('/suppliers', createSupplierRoutes(supplierController));
 
   // ===========================================
   // Error Handlers

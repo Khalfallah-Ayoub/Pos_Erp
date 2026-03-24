@@ -1,0 +1,1 @@
+export { SupplierRepository } from './SupplierRepository';

@@ -1,0 +1,1 @@
+export { SupplierController } from './SupplierController';
