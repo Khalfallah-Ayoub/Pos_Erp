@@ -14,6 +14,8 @@ const middleware_1 = require("./shared/middleware");
 const routes_1 = require("./modules/auth/routes");
 const routes_2 = require("./modules/suppliers/routes");
 const routes_3 = require("./modules/products/routes");
+const routes_4 = require("./modules/stock-management/routes");
+const routes_5 = require("./modules/analytics/routes");
 // Import controllers and services
 const controller_1 = require("./modules/auth/controller");
 const service_1 = require("./modules/auth/service");
@@ -26,6 +28,14 @@ const repository_2 = require("./modules/suppliers/repository");
 const controller_3 = require("./modules/products/controller");
 const service_3 = require("./modules/products/service");
 const repository_3 = require("./modules/products/repository");
+// Import Stock Management module
+const controller_4 = require("./modules/stock-management/controller");
+const service_4 = require("./modules/stock-management/service");
+const repository_4 = require("./modules/stock-management/repository");
+// Import Analytics module
+const AnalyticsController_1 = require("./modules/analytics/controller/AnalyticsController");
+const AnalyticsService_1 = require("./modules/analytics/service/AnalyticsService");
+const AnalyticsRepository_1 = require("./modules/analytics/repository/AnalyticsRepository");
 const database_1 = require("./config/database");
 /**
  * Create Express Application
@@ -94,6 +104,16 @@ function createApp() {
     const productController = new controller_3.ProductController(productService);
     const categoryController = new controller_3.CategoryController(categoryService);
     const inventoryController = new controller_3.InventoryController(inventoryService, productService);
+    // Stock Management Module Dependencies
+    const stockRepository = new repository_4.StockRepository(database_1.prisma);
+    const movementRepository = new repository_4.MovementRepository(database_1.prisma);
+    const alertRepository = new repository_4.AlertRepository(database_1.prisma);
+    const stockService = new service_4.StockService(stockRepository, movementRepository, alertRepository);
+    const stockController = new controller_4.StockController(stockService);
+    // Analytics Module Dependencies
+    const analyticsRepository = new AnalyticsRepository_1.AnalyticsRepository(database_1.prisma);
+    const analyticsService = new AnalyticsService_1.AnalyticsService(analyticsRepository);
+    const analyticsController = new AnalyticsController_1.AnalyticsController(analyticsService);
     // ===========================================
     // Routes
     // ===========================================
@@ -106,6 +126,8 @@ function createApp() {
     app.use('/users', (0, routes_1.createUserRoutes)(userController));
     app.use('/suppliers', (0, routes_2.createSupplierRoutes)(supplierController));
     app.use('/api', (0, routes_3.createProductRoutes)(productController, categoryController, inventoryController));
+    app.use('/api/stock', (0, routes_4.createStockRoutes)(stockController));
+    app.use('/api/analytics', (0, routes_5.createAnalyticsRoutes)(analyticsController));
     // ===========================================
     // Error Handlers
     // ===========================================

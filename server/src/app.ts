@@ -9,6 +9,8 @@ import { errorHandler, notFoundHandler, loggerMiddleware } from './shared/middle
 import { createAuthRoutes, createUserRoutes } from './modules/auth/routes';
 import { createSupplierRoutes } from './modules/suppliers/routes';
 import { createProductRoutes } from './modules/products/routes';
+import { createStockRoutes } from './modules/stock-management/routes';
+import { createAnalyticsRoutes } from './modules/analytics/routes';
 
 // Import controllers and services
 import { AuthController, UserController } from './modules/auth/controller';
@@ -24,6 +26,16 @@ import { SupplierRepository } from './modules/suppliers/repository';
 import { ProductController, CategoryController, InventoryController } from './modules/products/controller';
 import { ProductService, CategoryService, InventoryService } from './modules/products/service';
 import { ProductRepository, CategoryRepository, StockMovementRepository } from './modules/products/repository';
+
+// Import Stock Management module
+import { StockController } from './modules/stock-management/controller';
+import { StockService } from './modules/stock-management/service';
+import { StockRepository, MovementRepository, AlertRepository } from './modules/stock-management/repository';
+
+// Import Analytics module
+import { AnalyticsController } from './modules/analytics/controller/AnalyticsController';
+import { AnalyticsService } from './modules/analytics/service/AnalyticsService';
+import { AnalyticsRepository } from './modules/analytics/repository/AnalyticsRepository';
 
 import { prisma } from './config/database';
 
@@ -115,6 +127,19 @@ export function createApp(): Application {
   const categoryController = new CategoryController(categoryService);
   const inventoryController = new InventoryController(inventoryService, productService);
 
+  // Stock Management Module Dependencies
+  const stockRepository = new StockRepository(prisma);
+  const movementRepository = new MovementRepository(prisma);
+  const alertRepository = new AlertRepository(prisma);
+
+  const stockService = new StockService(stockRepository, movementRepository, alertRepository);
+  const stockController = new StockController(stockService);
+
+  // Analytics Module Dependencies
+  const analyticsRepository = new AnalyticsRepository(prisma);
+  const analyticsService = new AnalyticsService(analyticsRepository, prisma);
+  const analyticsController = new AnalyticsController(analyticsService);
+
   // ===========================================
   // Routes
   // ===========================================
@@ -129,6 +154,8 @@ export function createApp(): Application {
   app.use('/users', createUserRoutes(userController));
   app.use('/suppliers', createSupplierRoutes(supplierController));
   app.use('/api', createProductRoutes(productController, categoryController, inventoryController));
+  app.use('/api/stock', createStockRoutes(stockController));
+  app.use('/api/analytics', createAnalyticsRoutes(analyticsController));
 
   // ===========================================
   // Error Handlers

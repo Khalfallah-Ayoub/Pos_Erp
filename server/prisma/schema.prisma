@@ -220,6 +220,8 @@ enum StockMovementType {
   ADJUSTMENT
   DAMAGE
   TRANSFER
+  ADD
+  REMOVE
 
   @@map("stock_movement_type")
 }
@@ -234,6 +236,7 @@ model StockMovement {
   newStock    Int
   reason      String?
   reference   String?           // رقم مرجعي (فاتورة، إلخ)
+  notes       String?           // ملاحظات إضافية
 
   createdById String?
   createdBy   User?             @relation(fields: [createdById], references: [id])
