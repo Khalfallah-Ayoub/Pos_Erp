@@ -1,0 +1,1 @@
+export { SaleRepository } from './SaleRepository';

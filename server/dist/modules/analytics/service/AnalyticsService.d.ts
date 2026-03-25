@@ -1,11 +1,37 @@
 import { IProfitData, IProductProfit, IDashboardKPI, IInventoryPerformance } from '../interfaces/IAnalytics';
 import { AnalyticsRepository } from '../repository/AnalyticsRepository';
+import { PrismaClient } from '@prisma/client';
 /**
  * Analytics Service - Business Logic for Financial Analysis
  */
 export declare class AnalyticsService {
     private readonly repository;
-    constructor(repository: AnalyticsRepository);
+    private readonly prisma?;
+    constructor(repository: AnalyticsRepository, prisma?: PrismaClient | undefined);
+    /**
+     * Validate if product exists
+     */
+    validateProductExists(productId: string): Promise<{
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        deletedAt: Date | null;
+        name: string;
+        code: string | null;
+        isActive: boolean;
+        costPrice: import("@prisma/client/runtime/library").Decimal;
+        sellingPrice: import("@prisma/client/runtime/library").Decimal;
+        currentStock: number;
+        description: string | null;
+        categoryId: string | null;
+        preferredSupplierId: string | null;
+        wholesalePrice: import("@prisma/client/runtime/library").Decimal | null;
+        minStock: number;
+        maxStock: number | null;
+        unit: string;
+        barcode: string | null;
+        sku: string | null;
+    } | null>;
     /**
      * حساب الأرباح للفترة الحالية
      */

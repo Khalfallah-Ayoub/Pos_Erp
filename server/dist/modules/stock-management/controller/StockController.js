@@ -76,7 +76,7 @@ class StockController {
             const userId = req.userId;
             const movement = await this.stockService.adjustStock(productId, validation.data.newQuantity, validation.data.reason, validation.data.notes, userId);
             const response = new response_dto_1.StockMovementResponseDto(movement);
-            res.status(constants_1.HTTP_STATUS.OK).json(dto_1.ResponseDto.success(response, 'تم تصحيح المخزون بنجاح'));
+            res.status(constants_1.HTTP_STATUS.CREATED).json(dto_1.ResponseDto.success(response, 'تم تصحيح المخزون بنجاح'));
         }
         catch (error) {
             this.handleError(error, next);
@@ -203,6 +203,8 @@ class StockController {
             }
             const { productId } = req.params;
             const queryData = validation.data;
+            // Check if product exists
+            await this.stockService.getBalance(productId);
             const { movements, total, pagination } = await this.stockService.getMovements({
                 ...queryData,
                 productId,
@@ -270,6 +272,17 @@ class StockController {
         }
         if (error instanceof service_1.InvalidQuantityError) {
             return next(new UnprocessableEntityException_1.UnprocessableEntityException(error.message));
+        }
+        // Handle Prisma NotFoundError
+        if (error instanceof Error && error.name === 'PrismaClientKnownRequestError') {
+            const err = error;
+            if (err.code === 'P2025') {
+                return next(new exceptions_1.NotFoundException('Product not found'));
+            }
+        }
+        // Handle generic Prisma NotFoundError
+        if (error instanceof Error && error.message.includes('No Product found')) {
+            return next(new exceptions_1.NotFoundException('Product not found'));
         }
         next(error);
     }

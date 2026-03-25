@@ -91,7 +91,7 @@ class StockService {
         // سجل الحركة
         const movement = await this.movementRepository.recordMovement({
             productId,
-            type: 'ADJUST',
+            type: 'ADJUSTMENT',
             quantity: difference,
             reason,
             notes,

@@ -55,6 +55,12 @@ class AnalyticsController {
             }
             const startDate = validation.data.startDate ? new Date(validation.data.startDate) : new Date();
             const endDate = validation.data.endDate ? new Date(validation.data.endDate) : new Date();
+            // Validate date range
+            if (endDate < startDate) {
+                throw new exceptions_1.ValidationException([
+                    { field: 'endDate', message: 'End date must be greater than or equal to start date' },
+                ]);
+            }
             const profit = await this.analyticsService.calculateProfit(startDate, endDate);
             res.status(constants_1.HTTP_STATUS.OK).json(dto_1.ResponseDto.success(profit));
         }
@@ -68,8 +74,19 @@ class AnalyticsController {
     getProductProfit = async (req, res, next) => {
         try {
             const { productId } = req.params;
+            // Validate product exists
+            const product = await this.analyticsService.validateProductExists(productId);
+            if (!product) {
+                throw new exceptions_1.NotFoundException('Product not found');
+            }
             const startDate = req.query.startDate ? new Date(req.query.startDate) : new Date();
             const endDate = req.query.endDate ? new Date(req.query.endDate) : new Date();
+            // Validate date range
+            if (endDate < startDate) {
+                throw new exceptions_1.ValidationException([
+                    { field: 'endDate', message: 'End date must be greater than or equal to start date' },
+                ]);
+            }
             const profit = await this.analyticsService.getProductProfit(productId, startDate, endDate);
             res.status(constants_1.HTTP_STATUS.OK).json(dto_1.ResponseDto.success(profit));
         }
@@ -108,6 +125,12 @@ class AnalyticsController {
         try {
             const startDate = req.query.startDate ? new Date(req.query.startDate) : new Date();
             const endDate = req.query.endDate ? new Date(req.query.endDate) : new Date();
+            // Validate date range
+            if (endDate < startDate) {
+                throw new exceptions_1.ValidationException([
+                    { field: 'endDate', message: 'End date must be greater than or equal to start date' },
+                ]);
+            }
             const kpi = await this.analyticsService.getDashboardKPI(startDate, endDate);
             res.status(constants_1.HTTP_STATUS.OK).json(dto_1.ResponseDto.success(kpi));
         }
@@ -121,6 +144,11 @@ class AnalyticsController {
     getProductPerformance = async (req, res, next) => {
         try {
             const { productId } = req.params;
+            // Validate product exists
+            const product = await this.analyticsService.validateProductExists(productId);
+            if (!product) {
+                throw new exceptions_1.NotFoundException('Product not found');
+            }
             const performance = await this.analyticsService.getInventoryPerformance(productId);
             res.status(constants_1.HTTP_STATUS.OK).json(dto_1.ResponseDto.success(performance));
         }

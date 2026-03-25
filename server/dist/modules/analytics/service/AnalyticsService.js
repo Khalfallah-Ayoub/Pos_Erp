@@ -6,8 +6,20 @@ exports.AnalyticsService = void 0;
  */
 class AnalyticsService {
     repository;
-    constructor(repository) {
+    prisma;
+    constructor(repository, prisma) {
         this.repository = repository;
+        this.prisma = prisma;
+    }
+    /**
+     * Validate if product exists
+     */
+    async validateProductExists(productId) {
+        if (!this.prisma)
+            return null;
+        return this.prisma.product.findUnique({
+            where: { id: productId },
+        });
     }
     /**
      * حساب الأرباح للفترة الحالية

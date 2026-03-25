@@ -16,6 +16,9 @@ const routes_2 = require("./modules/suppliers/routes");
 const routes_3 = require("./modules/products/routes");
 const routes_4 = require("./modules/stock-management/routes");
 const routes_5 = require("./modules/analytics/routes");
+const routes_6 = require("./modules/customers/routes");
+const routes_7 = require("./modules/sales/routes");
+const routes_8 = require("./modules/debts/routes");
 // Import controllers and services
 const controller_1 = require("./modules/auth/controller");
 const service_1 = require("./modules/auth/service");
@@ -36,6 +39,18 @@ const repository_4 = require("./modules/stock-management/repository");
 const AnalyticsController_1 = require("./modules/analytics/controller/AnalyticsController");
 const AnalyticsService_1 = require("./modules/analytics/service/AnalyticsService");
 const AnalyticsRepository_1 = require("./modules/analytics/repository/AnalyticsRepository");
+// Import Customers module
+const controller_5 = require("./modules/customers/controller");
+const service_5 = require("./modules/customers/service");
+const repository_5 = require("./modules/customers/repository");
+// Import Sales module
+const controller_6 = require("./modules/sales/controller");
+const service_6 = require("./modules/sales/service");
+const repository_6 = require("./modules/sales/repository");
+// Import Debts module
+const controller_7 = require("./modules/debts/controller");
+const service_7 = require("./modules/debts/service");
+const repository_7 = require("./modules/debts/repository");
 const database_1 = require("./config/database");
 /**
  * Create Express Application
@@ -112,8 +127,20 @@ function createApp() {
     const stockController = new controller_4.StockController(stockService);
     // Analytics Module Dependencies
     const analyticsRepository = new AnalyticsRepository_1.AnalyticsRepository(database_1.prisma);
-    const analyticsService = new AnalyticsService_1.AnalyticsService(analyticsRepository);
+    const analyticsService = new AnalyticsService_1.AnalyticsService(analyticsRepository, database_1.prisma);
     const analyticsController = new AnalyticsController_1.AnalyticsController(analyticsService);
+    // Customers Module Dependencies
+    const customerRepository = new repository_5.CustomerRepository(database_1.prisma);
+    const customerService = new service_5.CustomerService(customerRepository);
+    const customerController = new controller_5.CustomerController(customerService);
+    // Sales Module Dependencies
+    const saleRepository = new repository_6.SaleRepository(database_1.prisma);
+    const saleService = new service_6.SaleService(saleRepository);
+    const saleController = new controller_6.SaleController(saleService);
+    // Debts Module Dependencies
+    const debtRepository = new repository_7.DebtRepository(database_1.prisma);
+    const debtService = new service_7.DebtService(debtRepository, customerRepository, database_1.prisma);
+    const debtController = new controller_7.DebtController(debtService);
     // ===========================================
     // Routes
     // ===========================================
@@ -128,6 +155,9 @@ function createApp() {
     app.use('/api', (0, routes_3.createProductRoutes)(productController, categoryController, inventoryController));
     app.use('/api/stock', (0, routes_4.createStockRoutes)(stockController));
     app.use('/api/analytics', (0, routes_5.createAnalyticsRoutes)(analyticsController));
+    app.use('/api/customers', (0, routes_6.createCustomerRoutes)(customerController));
+    app.use('/api/sales', (0, routes_7.createSaleRoutes)(saleController));
+    app.use('/api/debts', (0, routes_8.createDebtRoutes)(debtController));
     // ===========================================
     // Error Handlers
     // ===========================================

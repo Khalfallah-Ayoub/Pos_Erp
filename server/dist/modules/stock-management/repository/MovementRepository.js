@@ -29,6 +29,7 @@ class MovementRepository {
                 newStock,
                 reason: data.reason,
                 reference: data.reference,
+                notes: data.notes,
                 createdById: data.createdById,
             },
         });

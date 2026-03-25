@@ -11,6 +11,9 @@ import { createSupplierRoutes } from './modules/suppliers/routes';
 import { createProductRoutes } from './modules/products/routes';
 import { createStockRoutes } from './modules/stock-management/routes';
 import { createAnalyticsRoutes } from './modules/analytics/routes';
+import { createCustomerRoutes } from './modules/customers/routes';
+import { createSaleRoutes } from './modules/sales/routes';
+import { createDebtRoutes } from './modules/debts/routes';
 
 // Import controllers and services
 import { AuthController, UserController } from './modules/auth/controller';
@@ -36,6 +39,21 @@ import { StockRepository, MovementRepository, AlertRepository } from './modules/
 import { AnalyticsController } from './modules/analytics/controller/AnalyticsController';
 import { AnalyticsService } from './modules/analytics/service/AnalyticsService';
 import { AnalyticsRepository } from './modules/analytics/repository/AnalyticsRepository';
+
+// Import Customers module
+import { CustomerController } from './modules/customers/controller';
+import { CustomerService } from './modules/customers/service';
+import { CustomerRepository } from './modules/customers/repository';
+
+// Import Sales module
+import { SaleController } from './modules/sales/controller';
+import { SaleService } from './modules/sales/service';
+import { SaleRepository } from './modules/sales/repository';
+
+// Import Debts module
+import { DebtController } from './modules/debts/controller';
+import { DebtService } from './modules/debts/service';
+import { DebtRepository } from './modules/debts/repository';
 
 import { prisma } from './config/database';
 
@@ -140,6 +158,21 @@ export function createApp(): Application {
   const analyticsService = new AnalyticsService(analyticsRepository, prisma);
   const analyticsController = new AnalyticsController(analyticsService);
 
+  // Customers Module Dependencies
+  const customerRepository = new CustomerRepository(prisma);
+  const customerService = new CustomerService(customerRepository);
+  const customerController = new CustomerController(customerService);
+
+  // Sales Module Dependencies
+  const saleRepository = new SaleRepository(prisma);
+  const saleService = new SaleService(saleRepository);
+  const saleController = new SaleController(saleService);
+
+  // Debts Module Dependencies
+  const debtRepository = new DebtRepository(prisma);
+  const debtService = new DebtService(debtRepository, customerRepository, prisma);
+  const debtController = new DebtController(debtService);
+
   // ===========================================
   // Routes
   // ===========================================
@@ -156,6 +189,9 @@ export function createApp(): Application {
   app.use('/api', createProductRoutes(productController, categoryController, inventoryController));
   app.use('/api/stock', createStockRoutes(stockController));
   app.use('/api/analytics', createAnalyticsRoutes(analyticsController));
+  app.use('/api/customers', createCustomerRoutes(customerController));
+  app.use('/api/sales', createSaleRoutes(saleController));
+  app.use('/api/debts', createDebtRoutes(debtController));
 
   // ===========================================
   // Error Handlers
