@@ -21,7 +21,6 @@ export interface IDebt {
 
   createdAt: Date;
   updatedAt: Date;
-  deletedAt?: Date | null;
 }
 
 export interface IDebtPayment {

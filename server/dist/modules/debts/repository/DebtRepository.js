@@ -47,9 +47,7 @@ class DebtRepository {
      */
     async findAll(options) {
         const { page = 1, limit = 10, status, sortBy = 'createdAt', sortOrder = 'desc' } = options || {};
-        const where = {
-            deletedAt: null,
-        };
+        const where = {};
         if (status) {
             where.status = status;
         }
@@ -78,7 +76,6 @@ class DebtRepository {
         const { page = 1, limit = 10, status, sortBy = 'createdAt', sortOrder = 'desc' } = options || {};
         const where = {
             customerId,
-            deletedAt: null,
         };
         if (status) {
             where.status = status;
@@ -108,7 +105,6 @@ class DebtRepository {
         const { page = 1, limit = 10, sortBy = 'createdAt', sortOrder = 'desc' } = options || {};
         const where = {
             status: status,
-            deletedAt: null,
         };
         const skip = (page - 1) * limit;
         const [debts, total] = await Promise.all([
@@ -141,7 +137,6 @@ class DebtRepository {
             status: {
                 not: 'PAID',
             },
-            deletedAt: null,
         };
         const skip = (page - 1) * limit;
         const [debts, total] = await Promise.all([
@@ -180,13 +175,12 @@ class DebtRepository {
         return debt;
     }
     /**
-     * Soft delete debt
+     * Delete debt by changing status to CANCELLED
      */
     async softDelete(id) {
         const debt = await this.prisma.debt.update({
             where: { id },
             data: {
-                deletedAt: new Date(),
                 status: 'CANCELLED',
             },
             include: {
@@ -198,13 +192,22 @@ class DebtRepository {
         return debt;
     }
     /**
-     * Restore deleted debt
+     * Restore deleted debt by reverting status back to PENDING
      */
     async restore(id) {
-        const debt = await this.prisma.debt.update({
+        const debt = await this.prisma.debt.findUnique({ where: { id } });
+        if (!debt) {
+            throw new Error('Debt not found');
+        }
+        // If cancelled, revert to pending
+        let statusToRestore = 'PENDING';
+        if (debt.paidAmount && Number(debt.paidAmount) > 0) {
+            statusToRestore = 'PARTIALLY_PAID';
+        }
+        const restoredDebt = await this.prisma.debt.update({
             where: { id },
             data: {
-                deletedAt: null,
+                status: statusToRestore,
             },
             include: {
                 customer: true,
@@ -212,7 +215,7 @@ class DebtRepository {
                 payments: true,
             },
         });
-        return debt;
+        return restoredDebt;
     }
     /**
      * Record a payment for a debt
@@ -271,7 +274,7 @@ class DebtRepository {
         const now = new Date();
         const debts = await this.prisma.debt.findMany({
             where: {
-                deletedAt: null,
+                status: { not: 'CANCELLED' },
             },
         });
         const totalDebts = debts.length;
@@ -332,7 +335,6 @@ class DebtRepository {
         const now = new Date();
         const debts = await this.prisma.debt.findMany({
             where: {
-                deletedAt: null,
                 status: {
                     not: 'PAID',
                 },

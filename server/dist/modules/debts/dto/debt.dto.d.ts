@@ -3,30 +3,30 @@ export declare const createDebtSchema: z.ZodObject<{
     customerId: z.ZodString;
     saleId: z.ZodNullable<z.ZodOptional<z.ZodString>>;
     originalAmount: z.ZodNumber;
-    dueDate: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+    dueDate: z.ZodNullable<z.ZodOptional<z.ZodUnion<[z.ZodString, z.ZodDate]>>>;
     notes: z.ZodNullable<z.ZodOptional<z.ZodString>>;
 }, "strip", z.ZodTypeAny, {
     customerId: string;
     originalAmount: number;
     notes?: string | null | undefined;
     saleId?: string | null | undefined;
-    dueDate?: string | null | undefined;
+    dueDate?: string | Date | null | undefined;
 }, {
     customerId: string;
     originalAmount: number;
     notes?: string | null | undefined;
     saleId?: string | null | undefined;
-    dueDate?: string | null | undefined;
+    dueDate?: string | Date | null | undefined;
 }>;
 export declare const updateDebtSchema: z.ZodObject<{
-    dueDate: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+    dueDate: z.ZodNullable<z.ZodOptional<z.ZodUnion<[z.ZodString, z.ZodDate]>>>;
     notes: z.ZodNullable<z.ZodOptional<z.ZodString>>;
 }, "strip", z.ZodTypeAny, {
     notes?: string | null | undefined;
-    dueDate?: string | null | undefined;
+    dueDate?: string | Date | null | undefined;
 }, {
     notes?: string | null | undefined;
-    dueDate?: string | null | undefined;
+    dueDate?: string | Date | null | undefined;
 }>;
 export declare const recordPaymentSchema: z.ZodObject<{
     amount: z.ZodNumber;
@@ -86,20 +86,20 @@ export declare const debtQuerySchema: z.ZodEffects<z.ZodObject<{
     overdueOnly?: string | boolean | undefined;
 }>;
 export declare const dateRangeSchema: z.ZodObject<{
-    startDate: z.ZodOptional<z.ZodString>;
-    endDate: z.ZodOptional<z.ZodString>;
+    startDate: z.ZodOptional<z.ZodUnion<[z.ZodString, z.ZodDate]>>;
+    endDate: z.ZodOptional<z.ZodUnion<[z.ZodString, z.ZodDate]>>;
     page: z.ZodDefault<z.ZodNumber>;
     limit: z.ZodDefault<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
     page: number;
     limit: number;
-    startDate?: string | undefined;
-    endDate?: string | undefined;
+    startDate?: string | Date | undefined;
+    endDate?: string | Date | undefined;
 }, {
     page?: number | undefined;
     limit?: number | undefined;
-    startDate?: string | undefined;
-    endDate?: string | undefined;
+    startDate?: string | Date | undefined;
+    endDate?: string | Date | undefined;
 }>;
 export type CreateDebtDto = z.infer<typeof createDebtSchema>;
 export type UpdateDebtDto = z.infer<typeof updateDebtSchema>;

@@ -44,11 +44,11 @@ export declare class DebtRepository implements IDebtRepository {
      */
     update(id: string, data: IUpdateDebtData): Promise<IDebt>;
     /**
-     * Soft delete debt
+     * Delete debt by changing status to CANCELLED
      */
     softDelete(id: string): Promise<IDebt>;
     /**
-     * Restore deleted debt
+     * Restore deleted debt by reverting status back to PENDING
      */
     restore(id: string): Promise<IDebt>;
     /**

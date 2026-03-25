@@ -24,6 +24,19 @@ next) => {
         res.status(error.statusCode).json(error.toJSON());
         return;
     }
+    // Handle custom errors from services
+    if (error.name === 'ReturnNotFoundError' ||
+        error.name === 'SaleNotFoundError' ||
+        error.name === 'InvalidReturnQuantityError') {
+        res.status(config_1.HTTP_STATUS.NOT_FOUND).json(dto_1.ResponseDto.error(config_1.ERROR_CODES.NOT_FOUND_ERROR, error.message));
+        return;
+    }
+    if (error.name === 'InvalidReturnStatusError' ||
+        error.name === 'ReturnAlreadyProcessedError' ||
+        error.name === 'InvalidRefundMethodError') {
+        res.status(config_1.HTTP_STATUS.UNPROCESSABLE_ENTITY).json(dto_1.ResponseDto.error(config_1.ERROR_CODES.VALIDATION_ERROR, error.message));
+        return;
+    }
     // Handle Prisma errors
     if (error.name === 'PrismaClientKnownRequestError') {
         const prismaError = error;

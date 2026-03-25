@@ -251,9 +251,7 @@ class SaleRepository {
     async findAll(options) {
         const skip = options?.page ? (options.page - 1) * (options.limit || 10) : 0;
         const take = options?.limit || 10;
-        const where = {
-            deletedAt: null,
-        };
+        const where = {};
         if (options?.status) {
             where.status = options.status;
         }
@@ -292,7 +290,6 @@ class SaleRepository {
         const take = options?.limit || 10;
         const where = {
             customerId,
-            deletedAt: null,
         };
         if (options?.status) {
             where.status = options.status;
@@ -326,7 +323,6 @@ class SaleRepository {
                 gte: startDate,
                 lte: endDate,
             },
-            deletedAt: null,
         };
         if (options?.status) {
             where.status = options.status;
@@ -357,7 +353,6 @@ class SaleRepository {
         const take = options?.limit || 10;
         const where = {
             status: status,
-            deletedAt: null,
         };
         const [sales, total] = await Promise.all([
             this.prisma.sale.findMany({
@@ -387,7 +382,6 @@ class SaleRepository {
             remainingAmount: {
                 gt: 0,
             },
-            deletedAt: null,
         };
         const [sales, total] = await Promise.all([
             this.prisma.sale.findMany({
@@ -429,7 +423,6 @@ class SaleRepository {
                         },
                     },
                 ],
-                deletedAt: null,
             },
             take: limit || 10,
             include: {
@@ -445,7 +438,6 @@ class SaleRepository {
     async getStatistics(startDate, endDate) {
         const where = {
             status: 'COMPLETED',
-            deletedAt: null,
         };
         if (startDate && endDate) {
             where.createdAt = {

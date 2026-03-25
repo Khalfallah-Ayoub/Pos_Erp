@@ -4,12 +4,12 @@ export const createDebtSchema = z.object({
   customerId: z.string().uuid('معرّف العميل غير صحيح'),
   saleId: z.string().uuid('معرّف البيعة غير صحيح').optional().nullable(),
   originalAmount: z.number().positive('المبلغ يجب أن يكون موجباً'),
-  dueDate: z.string().datetime().optional().nullable(),
+  dueDate: z.string().or(z.date()).optional().nullable(),
   notes: z.string().max(500, 'الملاحظات لا تتجاوز 500 حرف').optional().nullable(),
 });
 
 export const updateDebtSchema = z.object({
-  dueDate: z.string().datetime().optional().nullable(),
+  dueDate: z.string().or(z.date()).optional().nullable(),
   notes: z.string().max(500, 'الملاحظات لا تتجاوز 500 حرف').optional().nullable(),
 });
 
@@ -41,8 +41,8 @@ export const debtQuerySchema = z.object({
 }));
 
 export const dateRangeSchema = z.object({
-  startDate: z.string().datetime().optional(),
-  endDate: z.string().datetime().optional(),
+  startDate: z.string().or(z.date()).optional(),
+  endDate: z.string().or(z.date()).optional(),
   page: z.number().int().positive().default(1),
   limit: z.number().int().positive().default(10),
 });

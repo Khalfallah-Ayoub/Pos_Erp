@@ -6,11 +6,11 @@ exports.createDebtSchema = zod_1.z.object({
     customerId: zod_1.z.string().uuid('معرّف العميل غير صحيح'),
     saleId: zod_1.z.string().uuid('معرّف البيعة غير صحيح').optional().nullable(),
     originalAmount: zod_1.z.number().positive('المبلغ يجب أن يكون موجباً'),
-    dueDate: zod_1.z.string().datetime().optional().nullable(),
+    dueDate: zod_1.z.string().or(zod_1.z.date()).optional().nullable(),
     notes: zod_1.z.string().max(500, 'الملاحظات لا تتجاوز 500 حرف').optional().nullable(),
 });
 exports.updateDebtSchema = zod_1.z.object({
-    dueDate: zod_1.z.string().datetime().optional().nullable(),
+    dueDate: zod_1.z.string().or(zod_1.z.date()).optional().nullable(),
     notes: zod_1.z.string().max(500, 'الملاحظات لا تتجاوز 500 حرف').optional().nullable(),
 });
 exports.recordPaymentSchema = zod_1.z.object({
@@ -39,8 +39,8 @@ exports.debtQuerySchema = zod_1.z.object({
     overdueOnly: data.overdueOnly,
 }));
 exports.dateRangeSchema = zod_1.z.object({
-    startDate: zod_1.z.string().datetime().optional(),
-    endDate: zod_1.z.string().datetime().optional(),
+    startDate: zod_1.z.string().or(zod_1.z.date()).optional(),
+    endDate: zod_1.z.string().or(zod_1.z.date()).optional(),
     page: zod_1.z.number().int().positive().default(1),
     limit: zod_1.z.number().int().positive().default(10),
 });

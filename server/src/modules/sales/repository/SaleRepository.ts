@@ -285,7 +285,6 @@ export class SaleRepository implements ISaleRepository {
     const take = options?.limit || 10;
 
     const where: Prisma.SaleWhereInput = {
-      deletedAt: null,
     };
 
     if (options?.status) {
@@ -333,7 +332,6 @@ export class SaleRepository implements ISaleRepository {
 
     const where: Prisma.SaleWhereInput = {
       customerId,
-      deletedAt: null,
     };
 
     if (options?.status) {
@@ -376,7 +374,6 @@ export class SaleRepository implements ISaleRepository {
         gte: startDate,
         lte: endDate,
       },
-      deletedAt: null,
     };
 
     if (options?.status) {
@@ -415,7 +412,6 @@ export class SaleRepository implements ISaleRepository {
 
     const where: Prisma.SaleWhereInput = {
       status: status as any,
-      deletedAt: null,
     };
 
     const [sales, total] = await Promise.all([
@@ -449,7 +445,6 @@ export class SaleRepository implements ISaleRepository {
       remainingAmount: {
         gt: 0,
       },
-      deletedAt: null,
     };
 
     const [sales, total] = await Promise.all([
@@ -494,7 +489,6 @@ export class SaleRepository implements ISaleRepository {
             },
           },
         ],
-        deletedAt: null,
       },
       take: limit || 10,
       include: {
@@ -511,7 +505,6 @@ export class SaleRepository implements ISaleRepository {
   async getStatistics(startDate?: Date, endDate?: Date): Promise<ISaleStatistics> {
     const where: Prisma.SaleWhereInput = {
       status: 'COMPLETED',
-      deletedAt: null,
     };
 
     if (startDate && endDate) {

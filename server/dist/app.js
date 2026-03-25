@@ -19,6 +19,7 @@ const routes_5 = require("./modules/analytics/routes");
 const routes_6 = require("./modules/customers/routes");
 const routes_7 = require("./modules/sales/routes");
 const routes_8 = require("./modules/debts/routes");
+const routes_9 = require("./modules/returns/routes");
 // Import controllers and services
 const controller_1 = require("./modules/auth/controller");
 const service_1 = require("./modules/auth/service");
@@ -51,6 +52,10 @@ const repository_6 = require("./modules/sales/repository");
 const controller_7 = require("./modules/debts/controller");
 const service_7 = require("./modules/debts/service");
 const repository_7 = require("./modules/debts/repository");
+// Import Returns module
+const controller_8 = require("./modules/returns/controller");
+const service_8 = require("./modules/returns/service");
+const repository_8 = require("./modules/returns/repository");
 const database_1 = require("./config/database");
 /**
  * Create Express Application
@@ -141,6 +146,10 @@ function createApp() {
     const debtRepository = new repository_7.DebtRepository(database_1.prisma);
     const debtService = new service_7.DebtService(debtRepository, customerRepository, database_1.prisma);
     const debtController = new controller_7.DebtController(debtService);
+    // Returns Module Dependencies
+    const returnRepository = new repository_8.ReturnRepository(database_1.prisma);
+    const returnService = new service_8.ReturnService(returnRepository, database_1.prisma);
+    const returnController = new controller_8.ReturnController(returnService);
     // ===========================================
     // Routes
     // ===========================================
@@ -158,6 +167,7 @@ function createApp() {
     app.use('/api/customers', (0, routes_6.createCustomerRoutes)(customerController));
     app.use('/api/sales', (0, routes_7.createSaleRoutes)(saleController));
     app.use('/api/debts', (0, routes_8.createDebtRoutes)(debtController));
+    app.use('/api/returns', (0, routes_9.createReturnRoutes)(returnController));
     // ===========================================
     // Error Handlers
     // ===========================================

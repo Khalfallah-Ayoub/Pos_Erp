@@ -14,6 +14,7 @@ import { createAnalyticsRoutes } from './modules/analytics/routes';
 import { createCustomerRoutes } from './modules/customers/routes';
 import { createSaleRoutes } from './modules/sales/routes';
 import { createDebtRoutes } from './modules/debts/routes';
+import { createReturnRoutes } from './modules/returns/routes';
 
 // Import controllers and services
 import { AuthController, UserController } from './modules/auth/controller';
@@ -54,6 +55,11 @@ import { SaleRepository } from './modules/sales/repository';
 import { DebtController } from './modules/debts/controller';
 import { DebtService } from './modules/debts/service';
 import { DebtRepository } from './modules/debts/repository';
+
+// Import Returns module
+import { ReturnController } from './modules/returns/controller';
+import { ReturnService } from './modules/returns/service';
+import { ReturnRepository } from './modules/returns/repository';
 
 import { prisma } from './config/database';
 
@@ -173,6 +179,11 @@ export function createApp(): Application {
   const debtService = new DebtService(debtRepository, customerRepository, prisma);
   const debtController = new DebtController(debtService);
 
+  // Returns Module Dependencies
+  const returnRepository = new ReturnRepository(prisma);
+  const returnService = new ReturnService(returnRepository, prisma);
+  const returnController = new ReturnController(returnService);
+
   // ===========================================
   // Routes
   // ===========================================
@@ -192,6 +203,7 @@ export function createApp(): Application {
   app.use('/api/customers', createCustomerRoutes(customerController));
   app.use('/api/sales', createSaleRoutes(saleController));
   app.use('/api/debts', createDebtRoutes(debtController));
+  app.use('/api/returns', createReturnRoutes(returnController));
 
   // ===========================================
   // Error Handlers

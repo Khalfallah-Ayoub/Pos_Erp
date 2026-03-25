@@ -57,9 +57,7 @@ export class DebtRepository implements IDebtRepository {
   async findAll(options?: IDebtQueryOptions): Promise<{ debts: IDebt[]; total: number }> {
     const { page = 1, limit = 10, status, sortBy = 'createdAt', sortOrder = 'desc' } = options || {};
 
-    const where: any = {
-      deletedAt: null,
-    };
+    const where: any = {};
 
     if (status) {
       where.status = status as DebtStatus;
@@ -97,7 +95,6 @@ export class DebtRepository implements IDebtRepository {
 
     const where: any = {
       customerId,
-      deletedAt: null,
     };
 
     if (status) {
@@ -133,7 +130,6 @@ export class DebtRepository implements IDebtRepository {
 
     const where: any = {
       status: status as DebtStatus,
-      deletedAt: null,
     };
 
     const skip = (page - 1) * limit;
@@ -171,7 +167,6 @@ export class DebtRepository implements IDebtRepository {
       status: {
         not: 'PAID' as DebtStatus,
       },
-      deletedAt: null,
     };
 
     const skip = (page - 1) * limit;
@@ -215,13 +210,12 @@ export class DebtRepository implements IDebtRepository {
   }
 
   /**
-   * Soft delete debt
+   * Delete debt by changing status to CANCELLED
    */
   async softDelete(id: string): Promise<IDebt> {
     const debt = await this.prisma.debt.update({
       where: { id },
       data: {
-        deletedAt: new Date(),
         status: 'CANCELLED' as DebtStatus,
       },
       include: {
@@ -234,13 +228,24 @@ export class DebtRepository implements IDebtRepository {
   }
 
   /**
-   * Restore deleted debt
+   * Restore deleted debt by reverting status back to PENDING
    */
   async restore(id: string): Promise<IDebt> {
-    const debt = await this.prisma.debt.update({
+    const debt = await this.prisma.debt.findUnique({ where: { id } });
+    if (!debt) {
+      throw new Error('Debt not found');
+    }
+
+    // If cancelled, revert to pending
+    let statusToRestore = 'PENDING' as DebtStatus;
+    if (debt.paidAmount && Number(debt.paidAmount) > 0) {
+      statusToRestore = 'PARTIALLY_PAID' as DebtStatus;
+    }
+
+    const restoredDebt = await this.prisma.debt.update({
       where: { id },
       data: {
-        deletedAt: null,
+        status: statusToRestore,
       },
       include: {
         customer: true,
@@ -248,7 +253,7 @@ export class DebtRepository implements IDebtRepository {
         payments: true,
       },
     });
-    return debt as any;
+    return restoredDebt as any;
   }
 
   /**
@@ -315,7 +320,7 @@ export class DebtRepository implements IDebtRepository {
 
     const debts = await this.prisma.debt.findMany({
       where: {
-        deletedAt: null,
+        status: { not: 'CANCELLED' as DebtStatus },
       },
     });
 
@@ -383,7 +388,6 @@ export class DebtRepository implements IDebtRepository {
 
     const debts = await this.prisma.debt.findMany({
       where: {
-        deletedAt: null,
         status: {
           not: 'PAID',
         },

@@ -29,6 +29,25 @@ export const errorHandler = (
     return;
   }
 
+  // Handle custom errors from services
+  if (error.name === 'ReturnNotFoundError' ||
+      error.name === 'SaleNotFoundError' ||
+      error.name === 'InvalidReturnQuantityError') {
+    res.status(HTTP_STATUS.NOT_FOUND).json(
+      ResponseDto.error(ERROR_CODES.NOT_FOUND_ERROR, error.message)
+    );
+    return;
+  }
+
+  if (error.name === 'InvalidReturnStatusError' ||
+      error.name === 'ReturnAlreadyProcessedError' ||
+      error.name === 'InvalidRefundMethodError') {
+    res.status(HTTP_STATUS.UNPROCESSABLE_ENTITY).json(
+      ResponseDto.error(ERROR_CODES.VALIDATION_ERROR, error.message)
+    );
+    return;
+  }
+
   // Handle Prisma errors
   if (error.name === 'PrismaClientKnownRequestError') {
     const prismaError = error as any;
