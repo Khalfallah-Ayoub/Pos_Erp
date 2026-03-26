@@ -32,7 +32,14 @@ export const errorHandler = (
   // Handle custom errors from services
   if (error.name === 'ReturnNotFoundError' ||
       error.name === 'SaleNotFoundError' ||
-      error.name === 'InvalidReturnQuantityError') {
+      error.name === 'InvalidReturnQuantityError' ||
+      error.name === 'PurchaseOrderNotFoundError' ||
+      error.name === 'SupplierNotFoundError' ||
+      error.name === 'ProductNotFoundError' ||
+      error.name === 'UserNotFoundError' ||
+      error.name === 'PurchaseOrderItemNotFoundError' ||
+      error.name === 'ExpenseNotFoundError' ||
+      error.name === 'ShiftNotFoundError') {
     res.status(HTTP_STATUS.NOT_FOUND).json(
       ResponseDto.error(ERROR_CODES.NOT_FOUND_ERROR, error.message)
     );
@@ -41,9 +48,28 @@ export const errorHandler = (
 
   if (error.name === 'InvalidReturnStatusError' ||
       error.name === 'ReturnAlreadyProcessedError' ||
-      error.name === 'InvalidRefundMethodError') {
+      error.name === 'InvalidRefundMethodError' ||
+      error.name === 'InvalidPurchaseOrderStatusError' ||
+      error.name === 'InvalidQuantityError' ||
+      error.name === 'InvalidPurchaseOrderTransitionError' ||
+      error.name === 'PurchaseOrderAlreadyReceivedError' ||
+      error.name === 'EmptyPurchaseOrderError' ||
+      error.name === 'InvalidExpenseStatusError' ||
+      error.name === 'InvalidExpenseAmountError' ||
+      error.name === 'InvalidExpenseCategoryError' ||
+      error.name === 'ExpenseAlreadyPaidError' ||
+      error.name === 'ExpenseAlreadyCancelledError') {
     res.status(HTTP_STATUS.UNPROCESSABLE_ENTITY).json(
       ResponseDto.error(ERROR_CODES.VALIDATION_ERROR, error.message)
+    );
+    return;
+  }
+
+  // Handle conflict errors
+  if (error.name === 'PurchaseOrderNumberAlreadyExistsError' ||
+      error.name === 'PaymentAmountExceedsError') {
+    res.status(HTTP_STATUS.CONFLICT).json(
+      ResponseDto.error(ERROR_CODES.CONFLICT_ERROR, error.message)
     );
     return;
   }

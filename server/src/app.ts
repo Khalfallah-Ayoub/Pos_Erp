@@ -15,6 +15,8 @@ import { createCustomerRoutes } from './modules/customers/routes';
 import { createSaleRoutes } from './modules/sales/routes';
 import { createDebtRoutes } from './modules/debts/routes';
 import { createReturnRoutes } from './modules/returns/routes';
+import { createPurchaseOrderRoutes } from './modules/purchases/routes';
+import { createExpenseRoutes } from './modules/expenses/routes';
 
 // Import controllers and services
 import { AuthController, UserController } from './modules/auth/controller';
@@ -60,6 +62,16 @@ import { DebtRepository } from './modules/debts/repository';
 import { ReturnController } from './modules/returns/controller';
 import { ReturnService } from './modules/returns/service';
 import { ReturnRepository } from './modules/returns/repository';
+
+// Import Purchase Orders module
+import { PurchaseOrderController } from './modules/purchases/controller';
+import { PurchaseOrderService } from './modules/purchases/service';
+import { PurchaseOrderRepository } from './modules/purchases/repository';
+
+// Import Expenses module
+import { ExpenseController } from './modules/expenses/controller';
+import { ExpenseService } from './modules/expenses/service';
+import { ExpenseRepository } from './modules/expenses/repository';
 
 import { prisma } from './config/database';
 
@@ -184,6 +196,16 @@ export function createApp(): Application {
   const returnService = new ReturnService(returnRepository, prisma);
   const returnController = new ReturnController(returnService);
 
+  // Purchase Orders Module Dependencies
+  const purchaseOrderRepository = new PurchaseOrderRepository(prisma);
+  const purchaseOrderService = new PurchaseOrderService(purchaseOrderRepository, prisma);
+  const purchaseOrderController = new PurchaseOrderController(purchaseOrderService);
+
+  // Expenses Module Dependencies
+  const expenseRepository = new ExpenseRepository(prisma);
+  const expenseService = new ExpenseService(expenseRepository, prisma);
+  const expenseController = new ExpenseController(expenseService);
+
   // ===========================================
   // Routes
   // ===========================================
@@ -204,6 +226,8 @@ export function createApp(): Application {
   app.use('/api/sales', createSaleRoutes(saleController));
   app.use('/api/debts', createDebtRoutes(debtController));
   app.use('/api/returns', createReturnRoutes(returnController));
+  app.use('/api/purchases', createPurchaseOrderRoutes(purchaseOrderController));
+  app.use('/api/expenses', createExpenseRoutes(expenseController));
 
   // ===========================================
   // Error Handlers

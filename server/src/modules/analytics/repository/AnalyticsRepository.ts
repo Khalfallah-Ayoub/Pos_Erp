@@ -9,7 +9,7 @@ export class AnalyticsRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
   /**
-   * حساب الأرباح لفترة معينة
+   * حساب الأرباح لفترة معينة (مع المصاريف)
    */
   async calculateProfit(startDate: Date, endDate: Date): Promise<IProfitData> {
     // احصل على جميع المبيعات في الفترة
@@ -23,8 +23,18 @@ export class AnalyticsRepository {
       },
     });
 
+    // احصل على جميع المصاريف المدفوعة في الفترة
+    const expenses = await this.prisma.expense.findMany({
+      where: {
+        expenseDate: { gte: startDate, lte: endDate },
+        status: 'PAID',
+        deletedAt: null,
+      },
+    });
+
     let totalRevenue = new Decimal(0);
     let totalCost = new Decimal(0);
+    let totalExpenses = new Decimal(0);
 
     // اجمع الإيرادات والتكاليف
     for (const sale of sales) {
@@ -36,7 +46,13 @@ export class AnalyticsRepository {
       }
     }
 
-    const totalProfit = totalRevenue.minus(totalCost);
+    // اجمع المصاريف
+    for (const expense of expenses) {
+      totalExpenses = totalExpenses.plus(expense.amount);
+    }
+
+    // الربح الصافي = الإيرادات - التكلفة - المصاريف
+    const totalProfit = totalRevenue.minus(totalCost).minus(totalExpenses);
     const profitMargin = totalRevenue.gt(0)
       ? Number(totalProfit.dividedBy(totalRevenue).times(100))
       : 0;

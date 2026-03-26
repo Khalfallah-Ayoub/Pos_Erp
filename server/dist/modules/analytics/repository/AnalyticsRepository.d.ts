@@ -8,7 +8,7 @@ export declare class AnalyticsRepository {
     private readonly prisma;
     constructor(prisma: PrismaClient);
     /**
-     * حساب الأرباح لفترة معينة
+     * حساب الأرباح لفترة معينة (مع المصاريف)
      */
     calculateProfit(startDate: Date, endDate: Date): Promise<IProfitData>;
     /**

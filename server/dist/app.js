@@ -20,6 +20,8 @@ const routes_6 = require("./modules/customers/routes");
 const routes_7 = require("./modules/sales/routes");
 const routes_8 = require("./modules/debts/routes");
 const routes_9 = require("./modules/returns/routes");
+const routes_10 = require("./modules/purchases/routes");
+const routes_11 = require("./modules/expenses/routes");
 // Import controllers and services
 const controller_1 = require("./modules/auth/controller");
 const service_1 = require("./modules/auth/service");
@@ -56,6 +58,14 @@ const repository_7 = require("./modules/debts/repository");
 const controller_8 = require("./modules/returns/controller");
 const service_8 = require("./modules/returns/service");
 const repository_8 = require("./modules/returns/repository");
+// Import Purchase Orders module
+const controller_9 = require("./modules/purchases/controller");
+const service_9 = require("./modules/purchases/service");
+const repository_9 = require("./modules/purchases/repository");
+// Import Expenses module
+const controller_10 = require("./modules/expenses/controller");
+const service_10 = require("./modules/expenses/service");
+const repository_10 = require("./modules/expenses/repository");
 const database_1 = require("./config/database");
 /**
  * Create Express Application
@@ -150,6 +160,14 @@ function createApp() {
     const returnRepository = new repository_8.ReturnRepository(database_1.prisma);
     const returnService = new service_8.ReturnService(returnRepository, database_1.prisma);
     const returnController = new controller_8.ReturnController(returnService);
+    // Purchase Orders Module Dependencies
+    const purchaseOrderRepository = new repository_9.PurchaseOrderRepository(database_1.prisma);
+    const purchaseOrderService = new service_9.PurchaseOrderService(purchaseOrderRepository, database_1.prisma);
+    const purchaseOrderController = new controller_9.PurchaseOrderController(purchaseOrderService);
+    // Expenses Module Dependencies
+    const expenseRepository = new repository_10.ExpenseRepository(database_1.prisma);
+    const expenseService = new service_10.ExpenseService(expenseRepository, database_1.prisma);
+    const expenseController = new controller_10.ExpenseController(expenseService);
     // ===========================================
     // Routes
     // ===========================================
@@ -168,6 +186,8 @@ function createApp() {
     app.use('/api/sales', (0, routes_7.createSaleRoutes)(saleController));
     app.use('/api/debts', (0, routes_8.createDebtRoutes)(debtController));
     app.use('/api/returns', (0, routes_9.createReturnRoutes)(returnController));
+    app.use('/api/purchases', (0, routes_10.createPurchaseOrderRoutes)(purchaseOrderController));
+    app.use('/api/expenses', (0, routes_11.createExpenseRoutes)(expenseController));
     // ===========================================
     // Error Handlers
     // ===========================================
