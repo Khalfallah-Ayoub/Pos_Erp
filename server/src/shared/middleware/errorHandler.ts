@@ -58,7 +58,12 @@ export const errorHandler = (
       error.name === 'InvalidExpenseAmountError' ||
       error.name === 'InvalidExpenseCategoryError' ||
       error.name === 'ExpenseAlreadyPaidError' ||
-      error.name === 'ExpenseAlreadyCancelledError') {
+      error.name === 'ExpenseAlreadyCancelledError' ||
+      error.name === 'InvalidOpeningCashError' ||
+      error.name === 'InvalidActualCashError' ||
+      error.name === 'ShiftAlreadyClosedError' ||
+      error.name === 'ShiftNotClosedError' ||
+      error.name === 'ShiftLimitExceededError') {
     res.status(HTTP_STATUS.UNPROCESSABLE_ENTITY).json(
       ResponseDto.error(ERROR_CODES.VALIDATION_ERROR, error.message)
     );
@@ -67,7 +72,9 @@ export const errorHandler = (
 
   // Handle conflict errors
   if (error.name === 'PurchaseOrderNumberAlreadyExistsError' ||
-      error.name === 'PaymentAmountExceedsError') {
+      error.name === 'PaymentAmountExceedsError' ||
+      error.name === 'ShiftAlreadyOpenError' ||
+      error.name === 'NoActiveShiftError') {
     res.status(HTTP_STATUS.CONFLICT).json(
       ResponseDto.error(ERROR_CODES.CONFLICT_ERROR, error.message)
     );

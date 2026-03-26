@@ -8,14 +8,21 @@ const dto_2 = require("../../../shared/dto");
 const constants_1 = require("../../../config/constants");
 class SaleController {
     saleService;
-    constructor(saleService) {
+    shiftService;
+    constructor(saleService, shiftService) {
         this.saleService = saleService;
+        this.shiftService = shiftService;
     }
     /**
      * CREATE - إنشاء مبيعة جديدة
      */
     create = async (req, res, next) => {
         try {
+            // Extract userId from JWT token
+            const userId = req.user?.userId;
+            if (!userId) {
+                throw new exceptions_1.UnauthorizedException('معرف المستخدم مطلوب');
+            }
             const validation = dto_1.createSaleSchema.safeParse(req.body);
             if (!validation.success) {
                 throw new exceptions_1.ValidationException(validation.error.errors.map(e => ({
@@ -23,7 +30,8 @@ class SaleController {
                     message: e.message,
                 })));
             }
-            const sale = await this.saleService.createSale(validation.data);
+            // Pass userId to service - service will validate shift exists
+            const sale = await this.saleService.createSale(validation.data, userId);
             const response = response_dto_1.SaleWithItemsResponseDto.fromEntity(sale);
             res.status(constants_1.HTTP_STATUS.CREATED).json(dto_2.ResponseDto.success(response, 'تم إنشاء المبيعة بنجاح'));
         }

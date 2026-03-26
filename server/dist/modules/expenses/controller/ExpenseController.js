@@ -10,12 +10,15 @@ const constants_1 = require("../../../config/constants");
  */
 class ExpenseController {
     service;
-    constructor(service) {
+    shiftService;
+    constructor(service, shiftService) {
         this.service = service;
+        this.shiftService = shiftService;
     }
     /**
      * Create new expense
      * POST /api/expenses
+     * Auto-links to current open shift if one exists
      */
     create = async (req, res, next) => {
         try {
@@ -24,9 +27,19 @@ class ExpenseController {
                 res.status(constants_1.HTTP_STATUS.BAD_REQUEST).json(ResponseDto_1.ResponseDto.error(constants_1.ERROR_CODES.VALIDATION_ERROR, 'بيانات غير صالحة', validation.error.errors));
                 return;
             }
+            const userId = req.user?.userId;
+            // Auto-link to current shift if one exists and no shiftId provided
+            let shiftId = validation.data.shiftId;
+            if (!shiftId && userId) {
+                const currentShift = await this.shiftService.getCurrentShift(userId);
+                if (currentShift) {
+                    shiftId = currentShift.id;
+                }
+            }
             const data = {
                 ...validation.data,
-                createdById: req.user?.userId,
+                shiftId, // Use auto-linked or provided shiftId (may be null if no shift)
+                createdById: userId,
             };
             const expense = await this.service.createExpense(data);
             res.status(constants_1.HTTP_STATUS.CREATED).json(ResponseDto_1.ResponseDto.success(response_dto_1.ExpenseResponseDto.fromEntity(expense), 'تم إنشاء المصروف بنجاح'));

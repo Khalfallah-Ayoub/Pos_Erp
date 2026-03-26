@@ -9,6 +9,7 @@ import {
   ISaleBalance,
   ISaleRepository,
 } from '../interfaces';
+import { IShiftService } from '../../shifts/interfaces';
 
 /**
  * Custom error classes for Sale module
@@ -48,19 +49,35 @@ class InvalidPaymentError extends Error {
   }
 }
 
+class NoActiveShiftError extends Error {
+  constructor(userId: string) {
+    super(`لا توجد وردية مفتوحة للمستخدم ${userId}. يرجى فتح وردية قبل إنشاء مبيعة`);
+    this.name = 'NoActiveShiftError';
+  }
+}
+
 export class SaleService implements ISaleService {
-  constructor(private readonly repository: ISaleRepository) {}
+  constructor(
+    private readonly repository: ISaleRepository,
+    private readonly shiftService: IShiftService,
+  ) {}
 
-  async createSale(data: ICreateSaleData): Promise<ISale> {
-    // Validate seller exists
-    // Validate customer exists if provided
-    // Validate products exist and have sufficient stock
+  async createSale(data: ICreateSaleData, userId: string): Promise<ISale> {
+    // STEP 1: Validate that user has an active (OPEN) shift
+    const activeShift = await this.shiftService.getCurrentShift(userId);
+    if (!activeShift) {
+      throw new NoActiveShiftError(userId);
+    }
 
+    // STEP 2: Force shiftId to the user's active shift (cannot be overridden)
+    data.shiftId = activeShift.id;
+
+    // STEP 3: Validate items exist and have sufficient stock
     if (!data.items || data.items.length === 0) {
       throw new InvalidSaleDataError('يجب أن يكون هناك عنصر واحد على الأقل في البيعة');
     }
 
-    // Validate payment amount is not greater than total
+    // STEP 4: Validate payment amount is not greater than total
     let subtotal = 0;
     for (const item of data.items) {
       subtotal += item.quantity * item.unitPrice;
@@ -73,7 +90,7 @@ export class SaleService implements ISaleService {
       throw new InvalidPaymentError('المبلغ المدفوع لا يمكن أن يكون أكبر من الإجمالي');
     }
 
-    // For DEFERRED payment, paid amount must be 0 or at least 0
+    // STEP 5: For DEFERRED payment, paid amount must be 0 or at least 0
     if (data.paymentMethod === 'DEFERRED' && data.paidAmount < 0) {
       throw new InvalidPaymentError('المبلغ المدفوع للمبيعات المؤجلة يجب أن يكون 0 أو أكثر');
     }

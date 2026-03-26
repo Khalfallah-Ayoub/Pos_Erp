@@ -10,7 +10,7 @@ import {
 
 export interface ISaleService {
   // CRUD Operations
-  createSale(data: ICreateSaleData): Promise<ISale>;
+  createSale(data: ICreateSaleData, userId: string): Promise<ISale>;
   getSaleById(id: string): Promise<ISale | null>;
   updateSale(id: string, data: IUpdateSaleData): Promise<ISale>;
   cancelSale(id: string): Promise<void>;

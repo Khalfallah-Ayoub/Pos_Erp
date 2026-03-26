@@ -1,8 +1,10 @@
 import { Request, Response, NextFunction } from 'express';
 import { ISaleService } from '../interfaces';
+import { IShiftService } from '../../shifts/interfaces';
 export declare class SaleController {
     private readonly saleService;
-    constructor(saleService: ISaleService);
+    private readonly shiftService;
+    constructor(saleService: ISaleService, shiftService: IShiftService);
     /**
      * CREATE - إنشاء مبيعة جديدة
      */

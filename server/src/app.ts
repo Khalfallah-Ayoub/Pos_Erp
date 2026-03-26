@@ -17,6 +17,7 @@ import { createDebtRoutes } from './modules/debts/routes';
 import { createReturnRoutes } from './modules/returns/routes';
 import { createPurchaseOrderRoutes } from './modules/purchases/routes';
 import { createExpenseRoutes } from './modules/expenses/routes';
+import { createShiftRoutes } from './modules/shifts/routes';
 
 // Import controllers and services
 import { AuthController, UserController } from './modules/auth/controller';
@@ -72,6 +73,11 @@ import { PurchaseOrderRepository } from './modules/purchases/repository';
 import { ExpenseController } from './modules/expenses/controller';
 import { ExpenseService } from './modules/expenses/service';
 import { ExpenseRepository } from './modules/expenses/repository';
+
+// Import Shifts module
+import { ShiftController } from './modules/shifts/controller';
+import { ShiftService } from './modules/shifts/service';
+import { ShiftRepository } from './modules/shifts/repository';
 
 import { prisma } from './config/database';
 
@@ -181,10 +187,15 @@ export function createApp(): Application {
   const customerService = new CustomerService(customerRepository);
   const customerController = new CustomerController(customerService);
 
+  // Shifts Module Dependencies (Must be before Sales & Expenses)
+  const shiftRepository = new ShiftRepository(prisma);
+  const shiftService = new ShiftService(shiftRepository, prisma);
+  const shiftController = new ShiftController(shiftService);
+
   // Sales Module Dependencies
   const saleRepository = new SaleRepository(prisma);
-  const saleService = new SaleService(saleRepository);
-  const saleController = new SaleController(saleService);
+  const saleService = new SaleService(saleRepository, shiftService);
+  const saleController = new SaleController(saleService, shiftService);
 
   // Debts Module Dependencies
   const debtRepository = new DebtRepository(prisma);
@@ -204,7 +215,7 @@ export function createApp(): Application {
   // Expenses Module Dependencies
   const expenseRepository = new ExpenseRepository(prisma);
   const expenseService = new ExpenseService(expenseRepository, prisma);
-  const expenseController = new ExpenseController(expenseService);
+  const expenseController = new ExpenseController(expenseService, shiftService);
 
   // ===========================================
   // Routes
@@ -228,6 +239,7 @@ export function createApp(): Application {
   app.use('/api/returns', createReturnRoutes(returnController));
   app.use('/api/purchases', createPurchaseOrderRoutes(purchaseOrderController));
   app.use('/api/expenses', createExpenseRoutes(expenseController));
+  app.use('/api/shifts', createShiftRoutes(shiftController));
 
   // ===========================================
   // Error Handlers

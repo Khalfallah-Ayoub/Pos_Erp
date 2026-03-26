@@ -13,7 +13,7 @@ export interface ISale {
   sellerId: string;
   seller?: User | null;
 
-  // Shift
+  // Shift (REQUIRED in business logic - auto-linked to active shift, mapped to DB as optional)
   shiftId?: string | null;
   shift?: Shift | null;
 
@@ -69,7 +69,7 @@ export interface ISaleItem {
 export interface ICreateSaleData {
   customerId?: string | null;
   sellerId: string;
-  shiftId?: string | null;
+  shiftId?: string | null;  // Optional in input - service will auto-link to active shift
 
   items: Array<{
     productId: string;

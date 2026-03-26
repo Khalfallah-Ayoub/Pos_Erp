@@ -50,13 +50,20 @@ next) => {
         error.name === 'InvalidExpenseAmountError' ||
         error.name === 'InvalidExpenseCategoryError' ||
         error.name === 'ExpenseAlreadyPaidError' ||
-        error.name === 'ExpenseAlreadyCancelledError') {
+        error.name === 'ExpenseAlreadyCancelledError' ||
+        error.name === 'InvalidOpeningCashError' ||
+        error.name === 'InvalidActualCashError' ||
+        error.name === 'ShiftAlreadyClosedError' ||
+        error.name === 'ShiftNotClosedError' ||
+        error.name === 'ShiftLimitExceededError') {
         res.status(config_1.HTTP_STATUS.UNPROCESSABLE_ENTITY).json(dto_1.ResponseDto.error(config_1.ERROR_CODES.VALIDATION_ERROR, error.message));
         return;
     }
     // Handle conflict errors
     if (error.name === 'PurchaseOrderNumberAlreadyExistsError' ||
-        error.name === 'PaymentAmountExceedsError') {
+        error.name === 'PaymentAmountExceedsError' ||
+        error.name === 'ShiftAlreadyOpenError' ||
+        error.name === 'NoActiveShiftError') {
         res.status(config_1.HTTP_STATUS.CONFLICT).json(dto_1.ResponseDto.error(config_1.ERROR_CODES.CONFLICT_ERROR, error.message));
         return;
     }

@@ -34,19 +34,32 @@ class InvalidPaymentError extends Error {
         this.name = 'InvalidPaymentError';
     }
 }
+class NoActiveShiftError extends Error {
+    constructor(userId) {
+        super(`لا توجد وردية مفتوحة للمستخدم ${userId}. يرجى فتح وردية قبل إنشاء مبيعة`);
+        this.name = 'NoActiveShiftError';
+    }
+}
 class SaleService {
     repository;
-    constructor(repository) {
+    shiftService;
+    constructor(repository, shiftService) {
         this.repository = repository;
+        this.shiftService = shiftService;
     }
-    async createSale(data) {
-        // Validate seller exists
-        // Validate customer exists if provided
-        // Validate products exist and have sufficient stock
+    async createSale(data, userId) {
+        // STEP 1: Validate that user has an active (OPEN) shift
+        const activeShift = await this.shiftService.getCurrentShift(userId);
+        if (!activeShift) {
+            throw new NoActiveShiftError(userId);
+        }
+        // STEP 2: Force shiftId to the user's active shift (cannot be overridden)
+        data.shiftId = activeShift.id;
+        // STEP 3: Validate items exist and have sufficient stock
         if (!data.items || data.items.length === 0) {
             throw new InvalidSaleDataError('يجب أن يكون هناك عنصر واحد على الأقل في البيعة');
         }
-        // Validate payment amount is not greater than total
+        // STEP 4: Validate payment amount is not greater than total
         let subtotal = 0;
         for (const item of data.items) {
             subtotal += item.quantity * item.unitPrice;
@@ -57,7 +70,7 @@ class SaleService {
         if (data.paidAmount > total) {
             throw new InvalidPaymentError('المبلغ المدفوع لا يمكن أن يكون أكبر من الإجمالي');
         }
-        // For DEFERRED payment, paid amount must be 0 or at least 0
+        // STEP 5: For DEFERRED payment, paid amount must be 0 or at least 0
         if (data.paymentMethod === 'DEFERRED' && data.paidAmount < 0) {
             throw new InvalidPaymentError('المبلغ المدفوع للمبيعات المؤجلة يجب أن يكون 0 أو أكثر');
         }

@@ -16,7 +16,7 @@ const saleItemSchema = z.object({
 export const createSaleSchema = z.object({
   customerId: z.string().uuid().optional().nullable(),
   sellerId: z.string().uuid('معرف البائع مطلوب'),
-  shiftId: z.string().uuid().optional().nullable(),
+  shiftId: z.string().uuid().optional().nullable(),  // Optional in input - service auto-links
 
   items: z
     .array(saleItemSchema, { required_error: 'عناصر البيع مطلوبة' })

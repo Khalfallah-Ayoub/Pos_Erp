@@ -1,6 +1,6 @@
 import { ISale, ICreateSaleData, IUpdateSaleData, ISaleQueryOptions, ISaleStatistics, IRecordPaymentData, ISaleBalance } from './ISale';
 export interface ISaleService {
-    createSale(data: ICreateSaleData): Promise<ISale>;
+    createSale(data: ICreateSaleData, userId: string): Promise<ISale>;
     getSaleById(id: string): Promise<ISale | null>;
     updateSale(id: string, data: IUpdateSaleData): Promise<ISale>;
     cancelSale(id: string): Promise<void>;

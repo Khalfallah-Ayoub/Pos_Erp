@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { ExpenseService } from '../service';
+import { IShiftService } from '../../shifts/interfaces';
 import {
   createExpenseSchema,
   updateExpenseSchema,
@@ -16,11 +17,15 @@ import { HTTP_STATUS, ERROR_CODES } from '../../../config/constants';
  * Expense Controller - HTTP Handling Layer
  */
 export class ExpenseController {
-  constructor(private readonly service: ExpenseService) {}
+  constructor(
+    private readonly service: ExpenseService,
+    private readonly shiftService: IShiftService,
+  ) {}
 
   /**
    * Create new expense
    * POST /api/expenses
+   * Auto-links to current open shift if one exists
    */
   create = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -32,9 +37,21 @@ export class ExpenseController {
         return;
       }
 
+      const userId = (req as any).user?.userId;
+
+      // Auto-link to current shift if one exists and no shiftId provided
+      let shiftId = validation.data.shiftId;
+      if (!shiftId && userId) {
+        const currentShift = await this.shiftService.getCurrentShift(userId);
+        if (currentShift) {
+          shiftId = currentShift.id;
+        }
+      }
+
       const data = {
         ...validation.data,
-        createdById: (req as any).user?.userId,
+        shiftId,  // Use auto-linked or provided shiftId (may be null if no shift)
+        createdById: userId,
       };
 
       const expense = await this.service.createExpense(data);

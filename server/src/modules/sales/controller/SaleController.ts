@@ -5,6 +5,7 @@ import {
   ISaleStatistics,
   ISaleBalance,
 } from '../interfaces';
+import { IShiftService } from '../../shifts/interfaces';
 import {
   createSaleSchema,
   updateSaleSchema,
@@ -23,18 +24,28 @@ import {
   ValidationException,
   NotFoundException,
   UnprocessableEntityException,
+  UnauthorizedException,
 } from '../../../shared/exceptions';
 import { ResponseDto } from '../../../shared/dto';
 import { HTTP_STATUS } from '../../../config/constants';
 
 export class SaleController {
-  constructor(private readonly saleService: ISaleService) {}
+  constructor(
+    private readonly saleService: ISaleService,
+    private readonly shiftService: IShiftService,
+  ) {}
 
   /**
    * CREATE - إنشاء مبيعة جديدة
    */
   create = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      // Extract userId from JWT token
+      const userId = (req as any).user?.userId;
+      if (!userId) {
+        throw new UnauthorizedException('معرف المستخدم مطلوب');
+      }
+
       const validation = createSaleSchema.safeParse(req.body);
       if (!validation.success) {
         throw new ValidationException(
@@ -45,7 +56,8 @@ export class SaleController {
         );
       }
 
-      const sale = await this.saleService.createSale(validation.data);
+      // Pass userId to service - service will validate shift exists
+      const sale = await this.saleService.createSale(validation.data, userId);
       const response = SaleWithItemsResponseDto.fromEntity(sale);
       res.status(HTTP_STATUS.CREATED).json(
         ResponseDto.success(response, 'تم إنشاء المبيعة بنجاح')

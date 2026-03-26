@@ -17,7 +17,7 @@ const saleItemSchema = zod_1.z.object({
 exports.createSaleSchema = zod_1.z.object({
     customerId: zod_1.z.string().uuid().optional().nullable(),
     sellerId: zod_1.z.string().uuid('معرف البائع مطلوب'),
-    shiftId: zod_1.z.string().uuid().optional().nullable(),
+    shiftId: zod_1.z.string().uuid().optional().nullable(), // Optional in input - service auto-links
     items: zod_1.z
         .array(saleItemSchema, { required_error: 'عناصر البيع مطلوبة' })
         .min(1, 'يجب أن يكون هناك عنصر واحد على الأقل'),

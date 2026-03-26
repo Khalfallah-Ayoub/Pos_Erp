@@ -22,6 +22,7 @@ const routes_8 = require("./modules/debts/routes");
 const routes_9 = require("./modules/returns/routes");
 const routes_10 = require("./modules/purchases/routes");
 const routes_11 = require("./modules/expenses/routes");
+const routes_12 = require("./modules/shifts/routes");
 // Import controllers and services
 const controller_1 = require("./modules/auth/controller");
 const service_1 = require("./modules/auth/service");
@@ -66,6 +67,10 @@ const repository_9 = require("./modules/purchases/repository");
 const controller_10 = require("./modules/expenses/controller");
 const service_10 = require("./modules/expenses/service");
 const repository_10 = require("./modules/expenses/repository");
+// Import Shifts module
+const controller_11 = require("./modules/shifts/controller");
+const service_11 = require("./modules/shifts/service");
+const repository_11 = require("./modules/shifts/repository");
 const database_1 = require("./config/database");
 /**
  * Create Express Application
@@ -148,10 +153,14 @@ function createApp() {
     const customerRepository = new repository_5.CustomerRepository(database_1.prisma);
     const customerService = new service_5.CustomerService(customerRepository);
     const customerController = new controller_5.CustomerController(customerService);
+    // Shifts Module Dependencies (Must be before Sales & Expenses)
+    const shiftRepository = new repository_11.ShiftRepository(database_1.prisma);
+    const shiftService = new service_11.ShiftService(shiftRepository, database_1.prisma);
+    const shiftController = new controller_11.ShiftController(shiftService);
     // Sales Module Dependencies
     const saleRepository = new repository_6.SaleRepository(database_1.prisma);
-    const saleService = new service_6.SaleService(saleRepository);
-    const saleController = new controller_6.SaleController(saleService);
+    const saleService = new service_6.SaleService(saleRepository, shiftService);
+    const saleController = new controller_6.SaleController(saleService, shiftService);
     // Debts Module Dependencies
     const debtRepository = new repository_7.DebtRepository(database_1.prisma);
     const debtService = new service_7.DebtService(debtRepository, customerRepository, database_1.prisma);
@@ -167,7 +176,7 @@ function createApp() {
     // Expenses Module Dependencies
     const expenseRepository = new repository_10.ExpenseRepository(database_1.prisma);
     const expenseService = new service_10.ExpenseService(expenseRepository, database_1.prisma);
-    const expenseController = new controller_10.ExpenseController(expenseService);
+    const expenseController = new controller_10.ExpenseController(expenseService, shiftService);
     // ===========================================
     // Routes
     // ===========================================
@@ -188,6 +197,7 @@ function createApp() {
     app.use('/api/returns', (0, routes_9.createReturnRoutes)(returnController));
     app.use('/api/purchases', (0, routes_10.createPurchaseOrderRoutes)(purchaseOrderController));
     app.use('/api/expenses', (0, routes_11.createExpenseRoutes)(expenseController));
+    app.use('/api/shifts', (0, routes_12.createShiftRoutes)(shiftController));
     // ===========================================
     // Error Handlers
     // ===========================================

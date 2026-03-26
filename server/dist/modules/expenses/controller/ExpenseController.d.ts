@@ -1,14 +1,17 @@
 import { Request, Response, NextFunction } from 'express';
 import { ExpenseService } from '../service';
+import { IShiftService } from '../../shifts/interfaces';
 /**
  * Expense Controller - HTTP Handling Layer
  */
 export declare class ExpenseController {
     private readonly service;
-    constructor(service: ExpenseService);
+    private readonly shiftService;
+    constructor(service: ExpenseService, shiftService: IShiftService);
     /**
      * Create new expense
      * POST /api/expenses
+     * Auto-links to current open shift if one exists
      */
     create: (req: Request, res: Response, next: NextFunction) => Promise<void>;
     /**

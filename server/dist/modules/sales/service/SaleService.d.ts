@@ -1,8 +1,10 @@
 import { ISale, ISaleService, ICreateSaleData, IUpdateSaleData, ISaleQueryOptions, ISaleStatistics, IRecordPaymentData, ISaleBalance, ISaleRepository } from '../interfaces';
+import { IShiftService } from '../../shifts/interfaces';
 export declare class SaleService implements ISaleService {
     private readonly repository;
-    constructor(repository: ISaleRepository);
-    createSale(data: ICreateSaleData): Promise<ISale>;
+    private readonly shiftService;
+    constructor(repository: ISaleRepository, shiftService: IShiftService);
+    createSale(data: ICreateSaleData, userId: string): Promise<ISale>;
     getSaleById(id: string): Promise<ISale | null>;
     updateSale(id: string, data: IUpdateSaleData): Promise<ISale>;
     cancelSale(id: string): Promise<void>;
