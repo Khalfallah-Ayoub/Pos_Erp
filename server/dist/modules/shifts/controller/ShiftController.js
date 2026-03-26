@@ -11,8 +11,10 @@ const response_dto_1 = require("../dto/response.dto");
  */
 class ShiftController {
     service;
-    constructor(service) {
+    reportService;
+    constructor(service, reportService) {
         this.service = service;
+        this.reportService = reportService;
     }
     /**
      * ① POST /api/shifts - Open new shift
@@ -129,6 +131,12 @@ class ShiftController {
             }
             const shift = await this.service.closeShift(id, validation.data, userId);
             const response = response_dto_1.ShiftResponseDto.closedSummary(shift);
+            // Populate daily summary (non-blocking)
+            if (this.reportService && shift.closedAt) {
+                this.reportService.populateDailySummary(shift.closedAt).catch(err => {
+                    console.error('Failed to populate daily summary:', err);
+                });
+            }
             res.status(constants_1.HTTP_STATUS.OK).json(ResponseDto_1.ResponseDto.success(response, 'تم إغلاق الوردية بنجاح'));
         }
         catch (error) {

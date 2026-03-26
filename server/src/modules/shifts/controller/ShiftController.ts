@@ -11,12 +11,16 @@ import {
 } from '../dto';
 import { ShiftResponseDto } from '../dto/response.dto';
 import { IShiftService } from '../interfaces';
+import { IReportService } from '../../reports/interfaces/IReport';
 
 /**
  * Shift Controller - HTTP Request Handlers
  */
 export class ShiftController {
-  constructor(private readonly service: IShiftService) {}
+  constructor(
+    private readonly service: IShiftService,
+    private readonly reportService?: IReportService
+  ) {}
 
   /**
    * ① POST /api/shifts - Open new shift
@@ -172,6 +176,13 @@ export class ShiftController {
 
       const shift = await this.service.closeShift(id, validation.data, userId);
       const response = ShiftResponseDto.closedSummary(shift);
+
+      // Populate daily summary (non-blocking)
+      if (this.reportService && shift.closedAt) {
+        this.reportService.populateDailySummary(shift.closedAt).catch(err => {
+          console.error('Failed to populate daily summary:', err);
+        });
+      }
 
       res.status(HTTP_STATUS.OK).json(
         ResponseDto.success(response, 'تم إغلاق الوردية بنجاح'),

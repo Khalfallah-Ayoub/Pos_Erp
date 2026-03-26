@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { env } from './config';
 import { errorHandler, notFoundHandler, loggerMiddleware } from './shared/middleware';
+import { createAuditMiddleware } from './shared/middleware/auditMiddleware';
 
 // Import route factories
 import { createAuthRoutes, createUserRoutes } from './modules/auth/routes';
@@ -18,6 +19,7 @@ import { createReturnRoutes } from './modules/returns/routes';
 import { createPurchaseOrderRoutes } from './modules/purchases/routes';
 import { createExpenseRoutes } from './modules/expenses/routes';
 import { createShiftRoutes } from './modules/shifts/routes';
+import { createTaskRoutes } from './modules/tasks/routes';
 
 // Import controllers and services
 import { AuthController, UserController } from './modules/auth/controller';
@@ -78,6 +80,20 @@ import { ExpenseRepository } from './modules/expenses/repository';
 import { ShiftController } from './modules/shifts/controller';
 import { ShiftService } from './modules/shifts/service';
 import { ShiftRepository } from './modules/shifts/repository';
+
+// Import Tasks module
+import { TaskController } from './modules/tasks/controller';
+import { TaskService } from './modules/tasks/service';
+import { TaskRepository } from './modules/tasks/repository';
+
+// Import Reports module
+import { createReportRoutes } from './modules/reports/routes';
+import { ReportController } from './modules/reports/controller';
+import { ReportService } from './modules/reports/service';
+import { ReportRepository } from './modules/reports/repository';
+
+// Import Audit module
+import { AuditService, AuditController, createAuditRoutes } from './modules/audit';
 
 import { prisma } from './config/database';
 
@@ -217,6 +233,23 @@ export function createApp(): Application {
   const expenseService = new ExpenseService(expenseRepository, prisma);
   const expenseController = new ExpenseController(expenseService, shiftService);
 
+  // Tasks Module Dependencies
+  const taskRepository = new TaskRepository(prisma);
+  const taskService = new TaskService(taskRepository, prisma);
+  const taskController = new TaskController(taskService);
+
+  // Reports Module Dependencies
+  const reportRepository = new ReportRepository(prisma);
+  const reportService = new ReportService(reportRepository, prisma);
+  const reportController = new ReportController(reportService);
+
+  // Audit Module Dependencies
+  const auditService = new AuditService(prisma);
+  const auditController = new AuditController(auditService);
+
+  // Apply Audit Middleware - تسجيل العمليات المهمة
+  app.use(createAuditMiddleware(auditService));
+
   // ===========================================
   // Routes
   // ===========================================
@@ -240,6 +273,9 @@ export function createApp(): Application {
   app.use('/api/purchases', createPurchaseOrderRoutes(purchaseOrderController));
   app.use('/api/expenses', createExpenseRoutes(expenseController));
   app.use('/api/shifts', createShiftRoutes(shiftController));
+  app.use('/api/tasks', createTaskRoutes(taskController));
+  app.use('/api/reports', createReportRoutes(reportController));
+  app.use('/api/audit-logs', createAuditRoutes(auditController));
 
   // ===========================================
   // Error Handlers

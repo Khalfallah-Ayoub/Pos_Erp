@@ -1,11 +1,13 @@
 import { Request, Response, NextFunction } from 'express';
 import { IShiftService } from '../interfaces';
+import { IReportService } from '../../reports/interfaces/IReport';
 /**
  * Shift Controller - HTTP Request Handlers
  */
 export declare class ShiftController {
     private readonly service;
-    constructor(service: IShiftService);
+    private readonly reportService?;
+    constructor(service: IShiftService, reportService?: IReportService | undefined);
     /**
      * ① POST /api/shifts - Open new shift
      */

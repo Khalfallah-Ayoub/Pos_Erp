@@ -10,6 +10,7 @@ const helmet_1 = __importDefault(require("helmet"));
 const express_rate_limit_1 = __importDefault(require("express-rate-limit"));
 const config_1 = require("./config");
 const middleware_1 = require("./shared/middleware");
+const auditMiddleware_1 = require("./shared/middleware/auditMiddleware");
 // Import route factories
 const routes_1 = require("./modules/auth/routes");
 const routes_2 = require("./modules/suppliers/routes");
@@ -23,6 +24,7 @@ const routes_9 = require("./modules/returns/routes");
 const routes_10 = require("./modules/purchases/routes");
 const routes_11 = require("./modules/expenses/routes");
 const routes_12 = require("./modules/shifts/routes");
+const routes_13 = require("./modules/tasks/routes");
 // Import controllers and services
 const controller_1 = require("./modules/auth/controller");
 const service_1 = require("./modules/auth/service");
@@ -71,6 +73,17 @@ const repository_10 = require("./modules/expenses/repository");
 const controller_11 = require("./modules/shifts/controller");
 const service_11 = require("./modules/shifts/service");
 const repository_11 = require("./modules/shifts/repository");
+// Import Tasks module
+const controller_12 = require("./modules/tasks/controller");
+const service_12 = require("./modules/tasks/service");
+const repository_12 = require("./modules/tasks/repository");
+// Import Reports module
+const routes_14 = require("./modules/reports/routes");
+const controller_13 = require("./modules/reports/controller");
+const service_13 = require("./modules/reports/service");
+const repository_13 = require("./modules/reports/repository");
+// Import Audit module
+const audit_1 = require("./modules/audit");
 const database_1 = require("./config/database");
 /**
  * Create Express Application
@@ -177,6 +190,19 @@ function createApp() {
     const expenseRepository = new repository_10.ExpenseRepository(database_1.prisma);
     const expenseService = new service_10.ExpenseService(expenseRepository, database_1.prisma);
     const expenseController = new controller_10.ExpenseController(expenseService, shiftService);
+    // Tasks Module Dependencies
+    const taskRepository = new repository_12.TaskRepository(database_1.prisma);
+    const taskService = new service_12.TaskService(taskRepository, database_1.prisma);
+    const taskController = new controller_12.TaskController(taskService);
+    // Reports Module Dependencies
+    const reportRepository = new repository_13.ReportRepository(database_1.prisma);
+    const reportService = new service_13.ReportService(reportRepository, database_1.prisma);
+    const reportController = new controller_13.ReportController(reportService);
+    // Audit Module Dependencies
+    const auditService = new audit_1.AuditService(database_1.prisma);
+    const auditController = new audit_1.AuditController(auditService);
+    // Apply Audit Middleware - تسجيل العمليات المهمة
+    app.use((0, auditMiddleware_1.createAuditMiddleware)(auditService));
     // ===========================================
     // Routes
     // ===========================================
@@ -198,6 +224,9 @@ function createApp() {
     app.use('/api/purchases', (0, routes_10.createPurchaseOrderRoutes)(purchaseOrderController));
     app.use('/api/expenses', (0, routes_11.createExpenseRoutes)(expenseController));
     app.use('/api/shifts', (0, routes_12.createShiftRoutes)(shiftController));
+    app.use('/api/tasks', (0, routes_13.createTaskRoutes)(taskController));
+    app.use('/api/reports', (0, routes_14.createReportRoutes)(reportController));
+    app.use('/api/audit-logs', (0, audit_1.createAuditRoutes)(auditController));
     // ===========================================
     // Error Handlers
     // ===========================================
