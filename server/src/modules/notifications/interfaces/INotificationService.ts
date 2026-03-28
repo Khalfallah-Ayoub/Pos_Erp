@@ -28,4 +28,24 @@ export interface INotificationService {
     unreadCount: number;
     byType: Record<string, number>;
   }>;
+
+  // Helper Methods
+  isNotificationRead(notification: INotification): boolean;
+  isNotificationFcmSent(notification: INotification): boolean;
+  getReadPercentage(userId: string): Promise<number>;
+  getOldestUnread(userId: string): Promise<INotification | null>;
+  groupByType(userId: string): Promise<Map<string, INotification[]>>;
+  getNotificationsByDateRange(userId: string, startDate: Date, endDate: Date): Promise<INotification[]>;
+  getAverageReadTime(userId: string): Promise<number>;
+  validateNotificationHealth(notification: INotification): { isValid: boolean; issues: string[] };
+  deleteOldNotifications(olderThanDays: number): Promise<number>;
+  formatNotificationForDisplay(notification: INotification): {
+    id: string;
+    title: string;
+    body: string;
+    type: string;
+    isRead: boolean;
+    readAt?: string | null;
+    createdAt: string;
+  };
 }

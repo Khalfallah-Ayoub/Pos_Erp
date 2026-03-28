@@ -20,6 +20,7 @@ import { createPurchaseOrderRoutes } from './modules/purchases/routes';
 import { createExpenseRoutes } from './modules/expenses/routes';
 import { createShiftRoutes } from './modules/shifts/routes';
 import { createTaskRoutes } from './modules/tasks/routes';
+import { createNotificationRoutes } from './modules/notifications/routes';
 
 // Import controllers and services
 import { AuthController, UserController } from './modules/auth/controller';
@@ -94,6 +95,11 @@ import { ReportRepository } from './modules/reports/repository';
 
 // Import Audit module
 import { AuditService, AuditController, createAuditRoutes } from './modules/audit';
+
+// Import Notifications module
+import { NotificationController } from './modules/notifications/controller';
+import { NotificationService, NotificationQueueService } from './modules/notifications/service';
+import { NotificationRepository, NotificationQueueRepository } from './modules/notifications/repository';
 
 import { prisma } from './config/database';
 
@@ -247,6 +253,16 @@ export function createApp(): Application {
   const auditService = new AuditService(prisma);
   const auditController = new AuditController(auditService);
 
+  // Notifications Module Dependencies
+  const notificationRepository = new NotificationRepository(prisma);
+  const notificationQueueRepository = new NotificationQueueRepository(prisma);
+  const notificationService = new NotificationService(
+    notificationRepository,
+    notificationQueueRepository
+  );
+  const notificationQueueService = new NotificationQueueService(notificationQueueRepository);
+  const notificationController = new NotificationController(notificationService);
+
   // Apply Audit Middleware - تسجيل العمليات المهمة
   app.use(createAuditMiddleware(auditService));
 
@@ -276,6 +292,7 @@ export function createApp(): Application {
   app.use('/api/tasks', createTaskRoutes(taskController));
   app.use('/api/reports', createReportRoutes(reportController));
   app.use('/api/audit-logs', createAuditRoutes(auditController));
+  app.use('/api/notifications', createNotificationRoutes(notificationController));
 
   // ===========================================
   // Error Handlers
