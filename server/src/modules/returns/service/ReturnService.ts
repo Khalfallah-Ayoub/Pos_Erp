@@ -9,6 +9,8 @@ import {
   ISaleReturn,
   IReturnRepository,
 } from '../interfaces';
+import { INotificationService } from '../../notifications/interfaces';
+import { UserRepository } from '../../auth/repository';
 
 // Custom Errors
 export class ReturnNotFoundError extends Error {
@@ -56,7 +58,9 @@ export class InvalidRefundMethodError extends Error {
 export class ReturnService implements IReturnService {
   constructor(
     private readonly repository: IReturnRepository,
-    private readonly prisma: PrismaClient
+    private readonly prisma: PrismaClient,
+    private readonly notificationService?: INotificationService,
+    private readonly userRepository?: UserRepository
   ) {}
 
   // Generate unique return number
@@ -127,7 +131,36 @@ export class ReturnService implements IReturnService {
       },
     };
 
-    return this.repository.create(returnData);
+    const returnRecord = await this.repository.create(returnData);
+
+    // Send notification to admins (fire-and-forget)
+    if (this.notificationService && this.userRepository) {
+      setImmediate(async () => {
+        try {
+          const admins = await this.userRepository!.findByRole('ADMIN');
+          for (const admin of admins) {
+            await this.notificationService!.createAndSend({
+              userId: admin.id,
+              type: 'PRODUCT_RETURNED',
+              title: '📦 منتج تم إرجاعه',
+              body: `تم استلام إرجاع من العميل - ${sale.customer?.name || 'عميل'} برقم ${returnNumber}`,
+              data: {
+                returnId: returnRecord.id,
+                saleId: data.saleId,
+                customerId: sale.customerId,
+                quantity: data.items.reduce((sum, item) => sum + item.quantity, 0),
+                totalRefund: data.items.reduce((sum, item) => sum + (item.quantity * item.unitRefund), 0),
+                reason: data.reason,
+              },
+            });
+          }
+        } catch (error) {
+          console.error('Failed to send return notification:', error);
+        }
+      });
+    }
+
+    return returnRecord;
   }
 
   async getReturnById(id: string): Promise<ISaleReturn | null> {

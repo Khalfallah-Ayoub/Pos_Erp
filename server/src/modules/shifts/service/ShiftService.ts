@@ -23,6 +23,8 @@ import {
   CashDiscrepancyWarning,
   ShiftLimitExceededError,
 } from '../exceptions/ShiftExceptions';
+import { INotificationService } from '../../notifications/interfaces';
+import { UserRepository } from '../../auth/repository';
 
 const MAX_OPENING_CASH = 1000000; // 1 million SAR
 const MAX_VARIANCE_PERCENT = 5; // 5% variance allowed
@@ -35,6 +37,8 @@ export class ShiftService implements IShiftService {
   constructor(
     private readonly repository: IShiftRepository,
     private readonly prisma: PrismaClient,
+    private readonly notificationService?: INotificationService,
+    private readonly userRepository?: UserRepository
   ) {}
 
   /**
@@ -72,6 +76,32 @@ export class ShiftService implements IShiftService {
       ...data,
       openedById: userId,
     });
+
+    // Send notification to admins (fire-and-forget)
+    if (this.notificationService && this.userRepository) {
+      setImmediate(async () => {
+        try {
+          const admins = await this.userRepository!.findByRole('ADMIN');
+          const user = await this.prisma.user.findUnique({ where: { id: userId } });
+
+          for (const admin of admins) {
+            await this.notificationService!.createAndSend({
+              userId: admin.id,
+              type: 'SHIFT_OPENED',
+              title: '🔓 وردية جديدة',
+              body: `فتح ${user?.fullName || 'موظف'} وردية جديدة - الرصيد الابتدائي: ${data.openingCash}`,
+              data: {
+                shiftId: shift.id,
+                userId,
+                openingCash: data.openingCash,
+              },
+            });
+          }
+        } catch (error) {
+          console.error('Failed to send shift opening notification:', error);
+        }
+      });
+    }
 
     return shift;
   }
@@ -137,6 +167,34 @@ export class ShiftService implements IShiftService {
       console.warn(
         new CashDiscrepancyWarning(difference, Number(variancePercent.toFixed(2))).message,
       );
+    }
+
+    // Send notification to admins (fire-and-forget)
+    if (this.notificationService && this.userRepository) {
+      setImmediate(async () => {
+        try {
+          const admins = await this.userRepository!.findByRole('ADMIN');
+          const user = await this.prisma.user.findUnique({ where: { id: shift.openedById || '' } });
+
+          for (const admin of admins) {
+            await this.notificationService!.createAndSend({
+              userId: admin.id,
+              type: 'SHIFT_CLOSED',
+              title: '🔒 وردية مغلقة',
+              body: `أغلق ${user?.fullName || 'موظف'} وردية - إجمالي المبيعات: ${shift.totalSales}, الفرق: ${difference > 0 ? '+' : ''}${difference}`,
+              data: {
+                shiftId: id,
+                closedById: userId,
+                totalSales: shift.totalSales,
+                totalExpenses: shift.totalExpenses,
+                cashDifference: difference,
+              },
+            });
+          }
+        } catch (error) {
+          console.error('Failed to send shift closing notification:', error);
+        }
+      });
     }
 
     return updatedShift;

@@ -21,13 +21,20 @@ import {
   TaskAlreadyCancelledError,
   InvalidScheduleDateError,
 } from '../errors';
+import { INotificationService } from '../../notifications/interfaces';
+import { UserRepository } from '../../auth/repository';
 
 /**
  * Task Service
  * Business logic for task management
  */
 export class TaskService implements ITaskService {
-  constructor(private readonly taskRepository: ITaskRepository, private readonly prisma: PrismaClient) {}
+  constructor(
+    private readonly taskRepository: ITaskRepository,
+    private readonly prisma: PrismaClient,
+    private readonly notificationService?: INotificationService,
+    private readonly userRepository?: UserRepository
+  ) {}
 
   /**
    * Create a new task
@@ -269,6 +276,33 @@ export class TaskService implements ITaskService {
         // This would trigger debt creation in real implementation
         // For now, just log
       }
+    }
+
+    // Send notification to admins (fire-and-forget)
+    if (this.notificationService && this.userRepository) {
+      setImmediate(async () => {
+        try {
+          const admins = await this.userRepository!.findByRole('ADMIN');
+          const taskType = task.type === 'DELIVERY' ? 'توصيل' : task.type === 'STORE_TASK' ? 'مهمة متجر' : 'مهمة عام';
+
+          for (const admin of admins) {
+            await this.notificationService!.createAndSend({
+              userId: admin.id,
+              type: task.type === 'DELIVERY' ? 'DELIVERY_COMPLETED' : 'TASK_COMPLETED',
+              title: `✅ ${task.type === 'DELIVERY' ? '📦 توصيل انتهى' : '✅ مهمة اكتملت'}`,
+              body: `${task.title} - ${taskType}`,
+              data: {
+                taskId,
+                type: task.type,
+                title: task.title,
+                assignedTo: task.assignedToId,
+              },
+            });
+          }
+        } catch (error) {
+          console.error('Failed to send task completion notification:', error);
+        }
+      });
     }
 
     return this.getTaskById(taskId);

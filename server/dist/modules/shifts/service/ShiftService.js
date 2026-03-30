@@ -12,9 +12,13 @@ const MAX_SHIFT_DURATION_HOURS = 12;
 class ShiftService {
     repository;
     prisma;
-    constructor(repository, prisma) {
+    notificationService;
+    userRepository;
+    constructor(repository, prisma, notificationService, userRepository) {
         this.repository = repository;
         this.prisma = prisma;
+        this.notificationService = notificationService;
+        this.userRepository = userRepository;
     }
     /**
      * Open a new shift
@@ -46,6 +50,31 @@ class ShiftService {
             ...data,
             openedById: userId,
         });
+        // Send notification to admins (fire-and-forget)
+        if (this.notificationService && this.userRepository) {
+            setImmediate(async () => {
+                try {
+                    const admins = await this.userRepository.findByRole('ADMIN');
+                    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+                    for (const admin of admins) {
+                        await this.notificationService.createAndSend({
+                            userId: admin.id,
+                            type: 'SHIFT_OPENED',
+                            title: '🔓 وردية جديدة',
+                            body: `فتح ${user?.fullName || 'موظف'} وردية جديدة - الرصيد الابتدائي: ${data.openingCash}`,
+                            data: {
+                                shiftId: shift.id,
+                                userId,
+                                openingCash: data.openingCash,
+                            },
+                        });
+                    }
+                }
+                catch (error) {
+                    console.error('Failed to send shift opening notification:', error);
+                }
+            });
+        }
         return shift;
     }
     /**
@@ -98,6 +127,33 @@ class ShiftService {
         // Warn if variance is outside acceptable range (but don't block)
         if (variancePercent > MAX_VARIANCE_PERCENT) {
             console.warn(new ShiftExceptions_1.CashDiscrepancyWarning(difference, Number(variancePercent.toFixed(2))).message);
+        }
+        // Send notification to admins (fire-and-forget)
+        if (this.notificationService && this.userRepository) {
+            setImmediate(async () => {
+                try {
+                    const admins = await this.userRepository.findByRole('ADMIN');
+                    const user = await this.prisma.user.findUnique({ where: { id: shift.openedById || '' } });
+                    for (const admin of admins) {
+                        await this.notificationService.createAndSend({
+                            userId: admin.id,
+                            type: 'SHIFT_CLOSED',
+                            title: '🔒 وردية مغلقة',
+                            body: `أغلق ${user?.fullName || 'موظف'} وردية - إجمالي المبيعات: ${shift.totalSales}, الفرق: ${difference > 0 ? '+' : ''}${difference}`,
+                            data: {
+                                shiftId: id,
+                                closedById: userId,
+                                totalSales: shift.totalSales,
+                                totalExpenses: shift.totalExpenses,
+                                cashDifference: difference,
+                            },
+                        });
+                    }
+                }
+                catch (error) {
+                    console.error('Failed to send shift closing notification:', error);
+                }
+            });
         }
         return updatedShift;
     }

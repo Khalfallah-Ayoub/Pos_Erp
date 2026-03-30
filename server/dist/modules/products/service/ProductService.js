@@ -54,9 +54,13 @@ exports.InvalidStockError = InvalidStockError;
 class ProductService {
     productRepository;
     categoryRepository;
-    constructor(productRepository, categoryRepository) {
+    notificationService;
+    userRepository;
+    constructor(productRepository, categoryRepository, notificationService, userRepository) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
+        this.notificationService = notificationService;
+        this.userRepository = userRepository;
     }
     /**
      * Create a new product
@@ -92,12 +96,40 @@ class ProductService {
         if (data.wholesalePrice && data.wholesalePrice >= data.sellingPrice) {
             throw new InvalidPriceError('سعر الجملة يجب أن يكون أقل من سعر البيع');
         }
-        return this.productRepository.create({
+        const product = await this.productRepository.create({
             ...data,
             currentStock: data.currentStock || 0,
             minStock: data.minStock || 10,
             unit: data.unit || 'قطعة',
         });
+        // Send notification to admins (fire-and-forget)
+        if (this.notificationService && this.userRepository) {
+            setImmediate(async () => {
+                try {
+                    const admins = await this.userRepository.findByRole('ADMIN');
+                    const category = data.categoryId ? await this.categoryRepository.findById(data.categoryId) : null;
+                    for (const admin of admins) {
+                        await this.notificationService.createAndSend({
+                            userId: admin.id,
+                            type: 'PRODUCT_CREATED',
+                            title: '➕ منتج جديد',
+                            body: `تم إنشاء منتج جديد: ${data.name} - ${category?.name || 'بدون فئة'}`,
+                            data: {
+                                productId: product.id,
+                                name: data.name,
+                                code: data.code,
+                                categoryId: data.categoryId,
+                                price: data.sellingPrice,
+                            },
+                        });
+                    }
+                }
+                catch (error) {
+                    console.error('Failed to send product notification:', error);
+                }
+            });
+        }
+        return product;
     }
     /**
      * Update an existing product

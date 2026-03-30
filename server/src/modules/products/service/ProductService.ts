@@ -8,6 +8,8 @@ import {
   IProductQueryOptions,
   IProductStatistics,
 } from '../interfaces';
+import { INotificationService } from '../../notifications/interfaces';
+import { UserRepository } from '../../auth/repository';
 
 /**
  * Custom Error Classes for Product Operations
@@ -63,6 +65,8 @@ export class ProductService implements IProductService {
   constructor(
     private readonly productRepository: IProductRepository,
     private readonly categoryRepository: ICategoryRepository,
+    private readonly notificationService?: INotificationService,
+    private readonly userRepository?: UserRepository
   ) {}
 
   /**
@@ -104,12 +108,42 @@ export class ProductService implements IProductService {
       throw new InvalidPriceError('سعر الجملة يجب أن يكون أقل من سعر البيع');
     }
 
-    return this.productRepository.create({
+    const product = await this.productRepository.create({
       ...data,
       currentStock: data.currentStock || 0,
       minStock: data.minStock || 10,
       unit: data.unit || 'قطعة',
     });
+
+    // Send notification to admins (fire-and-forget)
+    if (this.notificationService && this.userRepository) {
+      setImmediate(async () => {
+        try {
+          const admins = await this.userRepository!.findByRole('ADMIN');
+          const category = data.categoryId ? await this.categoryRepository.findById(data.categoryId) : null;
+
+          for (const admin of admins) {
+            await this.notificationService!.createAndSend({
+              userId: admin.id,
+              type: 'PRODUCT_CREATED',
+              title: '➕ منتج جديد',
+              body: `تم إنشاء منتج جديد: ${data.name} - ${category?.name || 'بدون فئة'}`,
+              data: {
+                productId: product.id,
+                name: data.name,
+                code: data.code,
+                categoryId: data.categoryId,
+                price: data.sellingPrice,
+              },
+            });
+          }
+        } catch (error) {
+          console.error('Failed to send product notification:', error);
+        }
+      });
+    }
+
+    return product;
   }
 
   /**

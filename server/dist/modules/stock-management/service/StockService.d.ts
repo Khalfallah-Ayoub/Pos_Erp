@@ -1,5 +1,7 @@
 import { IStockBalance, IStockMovement, IStockAlert, IInventoryValuation, IInventorySummary, IStockService, IStockQueryOptions, IMovementQueryOptions, IBalanceHistoryPoint } from '../interfaces';
 import { StockRepository, MovementRepository, AlertRepository } from '../repository';
+import { INotificationService } from '../../notifications/interfaces';
+import { UserRepository } from '../../auth/repository';
 /**
  * Custom Exceptions
  */
@@ -19,7 +21,9 @@ export declare class StockService implements IStockService {
     private readonly stockRepository;
     private readonly movementRepository;
     private readonly alertRepository;
-    constructor(stockRepository: StockRepository, movementRepository: MovementRepository, alertRepository: AlertRepository);
+    private readonly notificationService?;
+    private readonly userRepository?;
+    constructor(stockRepository: StockRepository, movementRepository: MovementRepository, alertRepository: AlertRepository, notificationService?: INotificationService | undefined, userRepository?: UserRepository | undefined);
     /**
      * إضافة مخزون
      */

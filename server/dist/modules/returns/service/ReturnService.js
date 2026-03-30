@@ -47,9 +47,13 @@ exports.InvalidRefundMethodError = InvalidRefundMethodError;
 class ReturnService {
     repository;
     prisma;
-    constructor(repository, prisma) {
+    notificationService;
+    userRepository;
+    constructor(repository, prisma, notificationService, userRepository) {
         this.repository = repository;
         this.prisma = prisma;
+        this.notificationService = notificationService;
+        this.userRepository = userRepository;
     }
     // Generate unique return number
     async generateReturnNumber() {
@@ -108,7 +112,35 @@ class ReturnService {
                 })),
             },
         };
-        return this.repository.create(returnData);
+        const returnRecord = await this.repository.create(returnData);
+        // Send notification to admins (fire-and-forget)
+        if (this.notificationService && this.userRepository) {
+            setImmediate(async () => {
+                try {
+                    const admins = await this.userRepository.findByRole('ADMIN');
+                    for (const admin of admins) {
+                        await this.notificationService.createAndSend({
+                            userId: admin.id,
+                            type: 'PRODUCT_RETURNED',
+                            title: '📦 منتج تم إرجاعه',
+                            body: `تم استلام إرجاع من العميل - ${sale.customer?.name || 'عميل'} برقم ${returnNumber}`,
+                            data: {
+                                returnId: returnRecord.id,
+                                saleId: data.saleId,
+                                customerId: sale.customerId,
+                                quantity: data.items.reduce((sum, item) => sum + item.quantity, 0),
+                                totalRefund: data.items.reduce((sum, item) => sum + (item.quantity * item.unitRefund), 0),
+                                reason: data.reason,
+                            },
+                        });
+                    }
+                }
+                catch (error) {
+                    console.error('Failed to send return notification:', error);
+                }
+            });
+        }
+        return returnRecord;
     }
     async getReturnById(id) {
         return this.repository.findById(id);

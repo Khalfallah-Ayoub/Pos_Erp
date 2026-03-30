@@ -1,4 +1,6 @@
 import { IProductService, IProductRepository, ICategoryRepository, IProduct, ICreateProductData, IUpdateProductData, IProductQueryOptions, IProductStatistics } from '../interfaces';
+import { INotificationService } from '../../notifications/interfaces';
+import { UserRepository } from '../../auth/repository';
 /**
  * Custom Error Classes for Product Operations
  */
@@ -32,7 +34,9 @@ export declare class InvalidStockError extends Error {
 export declare class ProductService implements IProductService {
     private readonly productRepository;
     private readonly categoryRepository;
-    constructor(productRepository: IProductRepository, categoryRepository: ICategoryRepository);
+    private readonly notificationService?;
+    private readonly userRepository?;
+    constructor(productRepository: IProductRepository, categoryRepository: ICategoryRepository, notificationService?: INotificationService | undefined, userRepository?: UserRepository | undefined);
     /**
      * Create a new product
      * Validates uniqueness of code and barcode

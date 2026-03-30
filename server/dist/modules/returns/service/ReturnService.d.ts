@@ -1,5 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { IReturnService, ICreateReturnData, IUpdateReturnData, IApproveReturnData, IReturnQueryOptions, IReturnStatistics, ISaleReturn, IReturnRepository } from '../interfaces';
+import { INotificationService } from '../../notifications/interfaces';
+import { UserRepository } from '../../auth/repository';
 export declare class ReturnNotFoundError extends Error {
     constructor(id: string);
 }
@@ -21,7 +23,9 @@ export declare class InvalidRefundMethodError extends Error {
 export declare class ReturnService implements IReturnService {
     private readonly repository;
     private readonly prisma;
-    constructor(repository: IReturnRepository, prisma: PrismaClient);
+    private readonly notificationService?;
+    private readonly userRepository?;
+    constructor(repository: IReturnRepository, prisma: PrismaClient, notificationService?: INotificationService | undefined, userRepository?: UserRepository | undefined);
     private generateReturnNumber;
     createReturn(data: ICreateReturnData): Promise<ISaleReturn>;
     getReturnById(id: string): Promise<ISaleReturn | null>;

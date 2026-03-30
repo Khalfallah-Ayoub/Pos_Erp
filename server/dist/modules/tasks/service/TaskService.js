@@ -9,9 +9,13 @@ const errors_1 = require("../errors");
 class TaskService {
     taskRepository;
     prisma;
-    constructor(taskRepository, prisma) {
+    notificationService;
+    userRepository;
+    constructor(taskRepository, prisma, notificationService, userRepository) {
         this.taskRepository = taskRepository;
         this.prisma = prisma;
+        this.notificationService = notificationService;
+        this.userRepository = userRepository;
     }
     /**
      * Create a new task
@@ -190,6 +194,32 @@ class TaskService {
                 // This would trigger debt creation in real implementation
                 // For now, just log
             }
+        }
+        // Send notification to admins (fire-and-forget)
+        if (this.notificationService && this.userRepository) {
+            setImmediate(async () => {
+                try {
+                    const admins = await this.userRepository.findByRole('ADMIN');
+                    const taskType = task.type === 'DELIVERY' ? 'توصيل' : task.type === 'STORE_TASK' ? 'مهمة متجر' : 'مهمة عام';
+                    for (const admin of admins) {
+                        await this.notificationService.createAndSend({
+                            userId: admin.id,
+                            type: task.type === 'DELIVERY' ? 'DELIVERY_COMPLETED' : 'TASK_COMPLETED',
+                            title: `✅ ${task.type === 'DELIVERY' ? '📦 توصيل انتهى' : '✅ مهمة اكتملت'}`,
+                            body: `${task.title} - ${taskType}`,
+                            data: {
+                                taskId,
+                                type: task.type,
+                                title: task.title,
+                                assignedTo: task.assignedToId,
+                            },
+                        });
+                    }
+                }
+                catch (error) {
+                    console.error('Failed to send task completion notification:', error);
+                }
+            });
         }
         return this.getTaskById(taskId);
     }

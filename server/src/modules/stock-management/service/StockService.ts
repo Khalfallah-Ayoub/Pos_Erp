@@ -10,6 +10,8 @@ import {
   IBalanceHistoryPoint,
 } from '../interfaces';
 import { StockRepository, MovementRepository, AlertRepository } from '../repository';
+import { INotificationService } from '../../notifications/interfaces';
+import { UserRepository } from '../../auth/repository';
 
 /**
  * Custom Exceptions
@@ -39,7 +41,9 @@ export class StockService implements IStockService {
   constructor(
     private readonly stockRepository: StockRepository,
     private readonly movementRepository: MovementRepository,
-    private readonly alertRepository: AlertRepository
+    private readonly alertRepository: AlertRepository,
+    private readonly notificationService?: INotificationService,
+    private readonly userRepository?: UserRepository
   ) {}
 
   /**
@@ -70,6 +74,33 @@ export class StockService implements IStockService {
 
     // تحديث رصيد المنتج (يتم في المستودع)
     await this.stockRepository.updateBalance(productId, movement.newStock);
+
+    // Send notification to admins (fire-and-forget)
+    if (this.notificationService && this.userRepository) {
+      setImmediate(async () => {
+        try {
+          const admins = await this.userRepository!.findByRole('ADMIN');
+
+          for (const admin of admins) {
+            await this.notificationService!.createAndSend({
+              userId: admin.id,
+              type: 'STOCK_ADDED',
+              title: '📊 مخزون جديد',
+              body: `تمت إضافة ${quantity} وحدة جديدة - الرصيد الحالي: ${movement.newStock}`,
+              data: {
+                productId,
+                quantity,
+                newStock: movement.newStock,
+                reason,
+                reference,
+              },
+            });
+          }
+        } catch (error) {
+          console.error('Failed to send stock notification:', error);
+        }
+      });
+    }
 
     return movement;
   }

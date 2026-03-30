@@ -20,7 +20,7 @@ import { createPurchaseOrderRoutes } from './modules/purchases/routes';
 import { createExpenseRoutes } from './modules/expenses/routes';
 import { createShiftRoutes } from './modules/shifts/routes';
 import { createTaskRoutes } from './modules/tasks/routes';
-import { createNotificationRoutes } from './modules/notifications/routes';
+import { createNotificationRoutes, createDeviceRoutes } from './modules/notifications/routes';
 
 // Import controllers and services
 import { AuthController, UserController } from './modules/auth/controller';
@@ -97,7 +97,7 @@ import { ReportRepository } from './modules/reports/repository';
 import { AuditService, AuditController, createAuditRoutes } from './modules/audit';
 
 // Import Notifications module
-import { NotificationController } from './modules/notifications/controller';
+import { NotificationController, DeviceController } from './modules/notifications/controller';
 import { NotificationService, NotificationQueueService } from './modules/notifications/service';
 import { NotificationRepository, NotificationQueueRepository } from './modules/notifications/repository';
 
@@ -173,6 +173,17 @@ export function createApp(): Application {
   const authController = new AuthController(authService, userService);
   const userController = new UserController(userService);
 
+  // Notifications Module Dependencies (Must be early - before all other services)
+  const notificationRepository = new NotificationRepository(prisma);
+  const notificationQueueRepository = new NotificationQueueRepository(prisma);
+  const notificationService = new NotificationService(
+    notificationRepository,
+    notificationQueueRepository
+  );
+  const notificationQueueService = new NotificationQueueService(notificationQueueRepository);
+  const notificationController = new NotificationController(notificationService);
+  const deviceController = new DeviceController();
+
   // Supplier Dependencies
   const supplierRepository = new SupplierRepository(prisma);
   const supplierService = new SupplierService(supplierRepository);
@@ -183,7 +194,12 @@ export function createApp(): Application {
   const categoryRepository = new CategoryRepository(prisma);
   const inventoryRepository = new StockMovementRepository(prisma);
 
-  const productService = new ProductService(productRepository, categoryRepository);
+  const productService = new ProductService(
+    productRepository,
+    categoryRepository,
+    notificationService,
+    userRepository
+  );
   const categoryService = new CategoryService(categoryRepository);
   const inventoryService = new InventoryService(inventoryRepository, productRepository);
 
@@ -196,7 +212,13 @@ export function createApp(): Application {
   const movementRepository = new MovementRepository(prisma);
   const alertRepository = new AlertRepository(prisma);
 
-  const stockService = new StockService(stockRepository, movementRepository, alertRepository);
+  const stockService = new StockService(
+    stockRepository,
+    movementRepository,
+    alertRepository,
+    notificationService,
+    userRepository
+  );
   const stockController = new StockController(stockService);
 
   // Analytics Module Dependencies
@@ -211,12 +233,22 @@ export function createApp(): Application {
 
   // Shifts Module Dependencies (Must be before Sales & Expenses)
   const shiftRepository = new ShiftRepository(prisma);
-  const shiftService = new ShiftService(shiftRepository, prisma);
+  const shiftService = new ShiftService(
+    shiftRepository,
+    prisma,
+    notificationService,
+    userRepository
+  );
   const shiftController = new ShiftController(shiftService);
 
   // Sales Module Dependencies
   const saleRepository = new SaleRepository(prisma);
-  const saleService = new SaleService(saleRepository, shiftService);
+  const saleService = new SaleService(
+    saleRepository,
+    shiftService,
+    notificationService,
+    userRepository
+  );
   const saleController = new SaleController(saleService, shiftService);
 
   // Debts Module Dependencies
@@ -226,7 +258,12 @@ export function createApp(): Application {
 
   // Returns Module Dependencies
   const returnRepository = new ReturnRepository(prisma);
-  const returnService = new ReturnService(returnRepository, prisma);
+  const returnService = new ReturnService(
+    returnRepository,
+    prisma,
+    notificationService,
+    userRepository
+  );
   const returnController = new ReturnController(returnService);
 
   // Purchase Orders Module Dependencies
@@ -241,7 +278,12 @@ export function createApp(): Application {
 
   // Tasks Module Dependencies
   const taskRepository = new TaskRepository(prisma);
-  const taskService = new TaskService(taskRepository, prisma);
+  const taskService = new TaskService(
+    taskRepository,
+    prisma,
+    notificationService,
+    userRepository
+  );
   const taskController = new TaskController(taskService);
 
   // Reports Module Dependencies
@@ -252,16 +294,6 @@ export function createApp(): Application {
   // Audit Module Dependencies
   const auditService = new AuditService(prisma);
   const auditController = new AuditController(auditService);
-
-  // Notifications Module Dependencies
-  const notificationRepository = new NotificationRepository(prisma);
-  const notificationQueueRepository = new NotificationQueueRepository(prisma);
-  const notificationService = new NotificationService(
-    notificationRepository,
-    notificationQueueRepository
-  );
-  const notificationQueueService = new NotificationQueueService(notificationQueueRepository);
-  const notificationController = new NotificationController(notificationService);
 
   // Apply Audit Middleware - تسجيل العمليات المهمة
   app.use(createAuditMiddleware(auditService));
@@ -293,6 +325,7 @@ export function createApp(): Application {
   app.use('/api/reports', createReportRoutes(reportController));
   app.use('/api/audit-logs', createAuditRoutes(auditController));
   app.use('/api/notifications', createNotificationRoutes(notificationController));
+  app.use('/api/devices', createDeviceRoutes(deviceController));
 
   // ===========================================
   // Error Handlers

@@ -357,8 +357,8 @@ export declare class ReportRepository implements IReportRepository {
         notes: string | null;
         quantity: number;
         reason: string | null;
-        reference: string | null;
         productId: string;
+        reference: string | null;
         previousStock: number;
         newStock: number;
     })[]>;
@@ -392,8 +392,8 @@ export declare class ReportRepository implements IReportRepository {
         notes: string | null;
         quantity: number;
         reason: string | null;
-        reference: string | null;
         productId: string;
+        reference: string | null;
         previousStock: number;
         newStock: number;
     })[]>;

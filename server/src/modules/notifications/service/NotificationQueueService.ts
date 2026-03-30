@@ -5,6 +5,9 @@ import {
   INotificationQueueRepository,
 } from '../interfaces';
 import { NotificationQueueError } from '../exceptions';
+import { FirebaseService } from './FirebaseService';
+import { prisma } from '../../../config/database';
+import { logger } from '../../../config/logger';
 
 /**
  * Notification Queue Service
@@ -25,7 +28,13 @@ import { NotificationQueueError } from '../exceptions';
  * ثم هجر بعد 5 محاولات
  */
 export class NotificationQueueService {
-  constructor(private readonly queueRepository: INotificationQueueRepository) {}
+  private readonly firebaseService: FirebaseService;
+
+  constructor(
+    private readonly queueRepository: INotificationQueueRepository,
+  ) {
+    this.firebaseService = new FirebaseService();
+  }
 
   /**
    * معالجة الإشعارات المعلقة
@@ -196,16 +205,99 @@ export class NotificationQueueService {
   }
 
   /**
-   * محاكاة إرسال الإشعار
-   * في المستقبل، سيتم استدعاء Firebase Admin SDK
-   * Simulate sending notification
-   * (will be replaced with Firebase Admin SDK in Phase 4)
+   * Send notification via Firebase Cloud Messaging
+   * Phase 4: Real Firebase integration (replaces simulateSend)
    */
   private async simulateSend(item: INotificationQueue): Promise<boolean> {
-    // هنا سيتم في المستقبل استدعاء Firebase Admin SDK
-    // For now: محاكاة بنسبة نجاح 70%
-    const success = Math.random() > 0.3;
-    return success;
+    try {
+      logger.info(`Sending notification ${item.id} via Firebase...`);
+
+      // Get user's active devices with FCM tokens
+      const devices = await prisma.device.findMany({
+        where: {
+          fcmToken: { not: null },
+          isOnline: true,
+        },
+      });
+
+      if (devices.length === 0) {
+        logger.warn(`No active devices found for notification ${item.id} - will retry later`);
+        return false;
+      }
+
+      // Extract and validate FCM tokens
+      const fcmTokens = devices
+        .map((d) => d.fcmToken)
+        .filter((t): t is string => t !== null);
+
+      if (fcmTokens.length === 0) {
+        logger.warn(`No valid FCM tokens found for notification ${item.id}`);
+        return false;
+      }
+
+      // Send via Firebase
+      const response = await this.firebaseService.sendMulticast(fcmTokens, {
+        title: item.title,
+        body: item.body,
+        data: (item.data as Record<string, string>) || {},
+      });
+
+      logger.info(
+        `Firebase multicast result for ${item.id}: ${response.successCount}/${fcmTokens.length} success, ` +
+          `${response.failureCount} failed`,
+      );
+
+      // Update notification with FCM status
+      if (item.notificationId) {
+        try {
+          await prisma.notification.update({
+            where: { id: item.notificationId },
+            data: {
+              fcmSent: response.successCount > 0,
+              fcmSentAt: new Date(),
+              fcmError:
+                response.failureCount > 0 ? `Failed: ${response.failureCount} devices` : null,
+            },
+          });
+        } catch (updateError) {
+          logger.warn(
+            `Failed to update notification status for ${item.notificationId}: ${updateError}`,
+          );
+        }
+      }
+
+      // Determine success: at least one device received the notification
+      const success = response.successCount > 0;
+
+      if (success) {
+        logger.info(`✅ Notification ${item.id} sent successfully to ${response.successCount} device(s)`);
+      } else {
+        logger.error(`❌ Notification ${item.id} failed to send to all devices`);
+      }
+
+      return success;
+    } catch (error) {
+      const firebaseError = error instanceof Error ? error.message : String(error);
+
+      logger.error(`Firebase send error for notification ${item.id}: ${firebaseError}`);
+
+      // Determine if error is retryable
+      const shouldRetry = this.firebaseService.shouldRetry(error);
+
+      if (!shouldRetry) {
+        // Permanent error - mark as abandoned
+        logger.warn(
+          `Non-retryable Firebase error for ${item.id}, will mark as abandoned: ${firebaseError}`,
+        );
+        try {
+          await this.queueRepository.markAsFailed(item.id, `Permanent error: ${firebaseError}`);
+        } catch (updateError) {
+          logger.error(`Failed to mark notification as failed: ${updateError}`);
+        }
+      }
+
+      return false;
+    }
   }
 
   /**

@@ -1,12 +1,16 @@
 import { PrismaClient } from '@prisma/client';
 import { IShift, IShiftService, IShiftRepository, ICreateShiftData, ICloseShiftData, IReconcileShiftData, IReopenShiftData, IQueryOptions, IShiftSummary } from '../interfaces';
+import { INotificationService } from '../../notifications/interfaces';
+import { UserRepository } from '../../auth/repository';
 /**
  * Shift Service - Business Logic Layer
  */
 export declare class ShiftService implements IShiftService {
     private readonly repository;
     private readonly prisma;
-    constructor(repository: IShiftRepository, prisma: PrismaClient);
+    private readonly notificationService?;
+    private readonly userRepository?;
+    constructor(repository: IShiftRepository, prisma: PrismaClient, notificationService?: INotificationService | undefined, userRepository?: UserRepository | undefined);
     /**
      * Open a new shift
      */

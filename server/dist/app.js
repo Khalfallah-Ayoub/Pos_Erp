@@ -25,6 +25,7 @@ const routes_10 = require("./modules/purchases/routes");
 const routes_11 = require("./modules/expenses/routes");
 const routes_12 = require("./modules/shifts/routes");
 const routes_13 = require("./modules/tasks/routes");
+const routes_14 = require("./modules/notifications/routes");
 // Import controllers and services
 const controller_1 = require("./modules/auth/controller");
 const service_1 = require("./modules/auth/service");
@@ -78,12 +79,16 @@ const controller_12 = require("./modules/tasks/controller");
 const service_12 = require("./modules/tasks/service");
 const repository_12 = require("./modules/tasks/repository");
 // Import Reports module
-const routes_14 = require("./modules/reports/routes");
+const routes_15 = require("./modules/reports/routes");
 const controller_13 = require("./modules/reports/controller");
 const service_13 = require("./modules/reports/service");
 const repository_13 = require("./modules/reports/repository");
 // Import Audit module
 const audit_1 = require("./modules/audit");
+// Import Notifications module
+const controller_14 = require("./modules/notifications/controller");
+const service_14 = require("./modules/notifications/service");
+const repository_14 = require("./modules/notifications/repository");
 const database_1 = require("./config/database");
 /**
  * Create Express Application
@@ -91,6 +96,7 @@ const database_1 = require("./config/database");
  */
 function createApp() {
     const app = (0, express_1.default)();
+    app.set('trust proxy', 1);
     // ===========================================
     // Security Middlewares
     // ===========================================
@@ -138,6 +144,13 @@ function createApp() {
     // Controllers
     const authController = new controller_1.AuthController(authService, userService);
     const userController = new controller_1.UserController(userService);
+    // Notifications Module Dependencies (Must be early - before all other services)
+    const notificationRepository = new repository_14.NotificationRepository(database_1.prisma);
+    const notificationQueueRepository = new repository_14.NotificationQueueRepository(database_1.prisma);
+    const notificationService = new service_14.NotificationService(notificationRepository, notificationQueueRepository);
+    const notificationQueueService = new service_14.NotificationQueueService(notificationQueueRepository);
+    const notificationController = new controller_14.NotificationController(notificationService);
+    const deviceController = new controller_14.DeviceController();
     // Supplier Dependencies
     const supplierRepository = new repository_2.SupplierRepository(database_1.prisma);
     const supplierService = new service_2.SupplierService(supplierRepository);
@@ -146,7 +159,7 @@ function createApp() {
     const productRepository = new repository_3.ProductRepository(database_1.prisma);
     const categoryRepository = new repository_3.CategoryRepository(database_1.prisma);
     const inventoryRepository = new repository_3.StockMovementRepository(database_1.prisma);
-    const productService = new service_3.ProductService(productRepository, categoryRepository);
+    const productService = new service_3.ProductService(productRepository, categoryRepository, notificationService, userRepository);
     const categoryService = new service_3.CategoryService(categoryRepository);
     const inventoryService = new service_3.InventoryService(inventoryRepository, productRepository);
     const productController = new controller_3.ProductController(productService);
@@ -156,7 +169,7 @@ function createApp() {
     const stockRepository = new repository_4.StockRepository(database_1.prisma);
     const movementRepository = new repository_4.MovementRepository(database_1.prisma);
     const alertRepository = new repository_4.AlertRepository(database_1.prisma);
-    const stockService = new service_4.StockService(stockRepository, movementRepository, alertRepository);
+    const stockService = new service_4.StockService(stockRepository, movementRepository, alertRepository, notificationService, userRepository);
     const stockController = new controller_4.StockController(stockService);
     // Analytics Module Dependencies
     const analyticsRepository = new AnalyticsRepository_1.AnalyticsRepository(database_1.prisma);
@@ -168,11 +181,11 @@ function createApp() {
     const customerController = new controller_5.CustomerController(customerService);
     // Shifts Module Dependencies (Must be before Sales & Expenses)
     const shiftRepository = new repository_11.ShiftRepository(database_1.prisma);
-    const shiftService = new service_11.ShiftService(shiftRepository, database_1.prisma);
+    const shiftService = new service_11.ShiftService(shiftRepository, database_1.prisma, notificationService, userRepository);
     const shiftController = new controller_11.ShiftController(shiftService);
     // Sales Module Dependencies
     const saleRepository = new repository_6.SaleRepository(database_1.prisma);
-    const saleService = new service_6.SaleService(saleRepository, shiftService);
+    const saleService = new service_6.SaleService(saleRepository, shiftService, notificationService, userRepository);
     const saleController = new controller_6.SaleController(saleService, shiftService);
     // Debts Module Dependencies
     const debtRepository = new repository_7.DebtRepository(database_1.prisma);
@@ -180,7 +193,7 @@ function createApp() {
     const debtController = new controller_7.DebtController(debtService);
     // Returns Module Dependencies
     const returnRepository = new repository_8.ReturnRepository(database_1.prisma);
-    const returnService = new service_8.ReturnService(returnRepository, database_1.prisma);
+    const returnService = new service_8.ReturnService(returnRepository, database_1.prisma, notificationService, userRepository);
     const returnController = new controller_8.ReturnController(returnService);
     // Purchase Orders Module Dependencies
     const purchaseOrderRepository = new repository_9.PurchaseOrderRepository(database_1.prisma);
@@ -192,7 +205,7 @@ function createApp() {
     const expenseController = new controller_10.ExpenseController(expenseService, shiftService);
     // Tasks Module Dependencies
     const taskRepository = new repository_12.TaskRepository(database_1.prisma);
-    const taskService = new service_12.TaskService(taskRepository, database_1.prisma);
+    const taskService = new service_12.TaskService(taskRepository, database_1.prisma, notificationService, userRepository);
     const taskController = new controller_12.TaskController(taskService);
     // Reports Module Dependencies
     const reportRepository = new repository_13.ReportRepository(database_1.prisma);
@@ -225,8 +238,10 @@ function createApp() {
     app.use('/api/expenses', (0, routes_11.createExpenseRoutes)(expenseController));
     app.use('/api/shifts', (0, routes_12.createShiftRoutes)(shiftController));
     app.use('/api/tasks', (0, routes_13.createTaskRoutes)(taskController));
-    app.use('/api/reports', (0, routes_14.createReportRoutes)(reportController));
+    app.use('/api/reports', (0, routes_15.createReportRoutes)(reportController));
     app.use('/api/audit-logs', (0, audit_1.createAuditRoutes)(auditController));
+    app.use('/api/notifications', (0, routes_14.createNotificationRoutes)(notificationController));
+    app.use('/api/devices', (0, routes_14.createDeviceRoutes)(deviceController));
     // ===========================================
     // Error Handlers
     // ===========================================

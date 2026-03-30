@@ -1,5 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { ITaskService, ITaskRepository, ITask, ICreateTaskData, IUpdateTaskData, ITaskQueryOptions, ICompleteTaskData, ITaskStatusHistory } from '../interfaces';
+import { INotificationService } from '../../notifications/interfaces';
+import { UserRepository } from '../../auth/repository';
 /**
  * Task Service
  * Business logic for task management
@@ -7,7 +9,9 @@ import { ITaskService, ITaskRepository, ITask, ICreateTaskData, IUpdateTaskData,
 export declare class TaskService implements ITaskService {
     private readonly taskRepository;
     private readonly prisma;
-    constructor(taskRepository: ITaskRepository, prisma: PrismaClient);
+    private readonly notificationService?;
+    private readonly userRepository?;
+    constructor(taskRepository: ITaskRepository, prisma: PrismaClient, notificationService?: INotificationService | undefined, userRepository?: UserRepository | undefined);
     /**
      * Create a new task
      */

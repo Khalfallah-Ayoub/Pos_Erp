@@ -19,7 +19,7 @@ export declare const env: {
         readonly windowMs: number;
         readonly maxRequests: number;
     };
-    readonly corsOrigin: string;
+    readonly corsOrigin: string[];
     readonly logLevel: string;
 };
 /**

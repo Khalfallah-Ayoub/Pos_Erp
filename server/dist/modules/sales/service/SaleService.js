@@ -43,9 +43,13 @@ class NoActiveShiftError extends Error {
 class SaleService {
     repository;
     shiftService;
-    constructor(repository, shiftService) {
+    notificationService;
+    userRepository;
+    constructor(repository, shiftService, notificationService, userRepository) {
         this.repository = repository;
         this.shiftService = shiftService;
+        this.notificationService = notificationService;
+        this.userRepository = userRepository;
     }
     async createSale(data, userId) {
         // STEP 1: Validate that user has an active (OPEN) shift
@@ -74,7 +78,34 @@ class SaleService {
         if (data.paymentMethod === 'DEFERRED' && data.paidAmount < 0) {
             throw new InvalidPaymentError('المبلغ المدفوع للمبيعات المؤجلة يجب أن يكون 0 أو أكثر');
         }
-        return this.repository.create(data);
+        const sale = await this.repository.create(data);
+        // STEP 6: Send notification to admin users (fire-and-forget pattern)
+        // This runs asynchronously without blocking the sale creation
+        setImmediate(async () => {
+            try {
+                const admins = await this.userRepository.findByRole('ADMIN');
+                for (const admin of admins) {
+                    await this.notificationService.createAndSend({
+                        userId: admin.id,
+                        type: 'SALE_COMPLETED',
+                        title: 'بيعة جديدة',
+                        body: `تم إتمام بيعة جديدة برقم ${sale.invoiceNumber} بقيمة ${sale.total} ر.س`,
+                        data: {
+                            saleId: sale.id,
+                            amount: sale.total,
+                            customerId: sale.customerId,
+                            invoiceNumber: sale.invoiceNumber,
+                            timestamp: new Date().toISOString(),
+                        },
+                    });
+                }
+            }
+            catch (error) {
+                // Log but don't throw - sale already created successfully
+                console.error('Failed to send sale notification:', error);
+            }
+        });
+        return sale;
     }
     async getSaleById(id) {
         return this.repository.findById(id);

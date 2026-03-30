@@ -2,6 +2,9 @@ import { Router } from 'express';
 import { NotificationController } from '../controller';
 import { authMiddleware } from '../../../shared/middleware';
 
+// Import device routes
+export { createDeviceRoutes } from './deviceRoutes';
+
 /**
  * Notification Routes Factory
  * Factory Pattern: ينشئ Express Router مع جميع endpoints

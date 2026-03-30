@@ -10,6 +10,8 @@ import {
   ISaleRepository,
 } from '../interfaces';
 import { IShiftService } from '../../shifts/interfaces';
+import { INotificationService } from '../../notifications/interfaces';
+import { UserRepository } from '../../auth/repository';
 
 /**
  * Custom error classes for Sale module
@@ -60,6 +62,8 @@ export class SaleService implements ISaleService {
   constructor(
     private readonly repository: ISaleRepository,
     private readonly shiftService: IShiftService,
+    private readonly notificationService: INotificationService,
+    private readonly userRepository: UserRepository,
   ) {}
 
   async createSale(data: ICreateSaleData, userId: string): Promise<ISale> {
@@ -95,7 +99,36 @@ export class SaleService implements ISaleService {
       throw new InvalidPaymentError('المبلغ المدفوع للمبيعات المؤجلة يجب أن يكون 0 أو أكثر');
     }
 
-    return this.repository.create(data);
+    const sale = await this.repository.create(data);
+
+    // STEP 6: Send notification to admin users (fire-and-forget pattern)
+    // This runs asynchronously without blocking the sale creation
+    setImmediate(async () => {
+      try {
+        const admins = await this.userRepository.findByRole('ADMIN');
+
+        for (const admin of admins) {
+          await this.notificationService.createAndSend({
+            userId: admin.id,
+            type: 'SALE_COMPLETED',
+            title: 'بيعة جديدة',
+            body: `تم إتمام بيعة جديدة برقم ${sale.invoiceNumber} بقيمة ${sale.total} ر.س`,
+            data: {
+              saleId: sale.id,
+              amount: sale.total,
+              customerId: sale.customerId,
+              invoiceNumber: sale.invoiceNumber,
+              timestamp: new Date().toISOString(),
+            },
+          });
+        }
+      } catch (error) {
+        // Log but don't throw - sale already created successfully
+        console.error('Failed to send sale notification:', error);
+      }
+    });
+
+    return sale;
   }
 
   async getSaleById(id: string): Promise<ISale | null> {
