@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useDialogClose } from '@/shared/hooks/useDialogClose';
 import { toast } from 'sonner';
 import {
   Search,
@@ -57,6 +58,13 @@ export default function ShiftsPage() {
   const [page, setPage] = useState(1);
   const [showCloseDialog, setShowCloseDialog] = useState(false);
   const [actualCash, setActualCash] = useState('');
+
+  // Dialog hook
+  const { handleOpenChange: handleCloseDialogChange, handleClose: handleCloseDialogClose } = useDialogClose({
+    onClose: setShowCloseDialog,
+    onResetCallback: () => setActualCash(''),
+  });
+
 
   // Fetch current shift
   const { data: currentShift, isLoading: currentLoading } = useQuery({
@@ -378,12 +386,7 @@ export default function ShiftsPage() {
       </Card>
 
       {/* Close Shift Dialog */}
-      <Dialog open={showCloseDialog} onOpenChange={(open) => {
-        if (!open) {
-          setActualCash('');
-        }
-        setShowCloseDialog(open);
-      }}>
+      <Dialog open={showCloseDialog} onOpenChange={handleCloseDialogChange}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>{t('shifts.closeShift')}</DialogTitle>
@@ -417,10 +420,7 @@ export default function ShiftsPage() {
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => {
-              setShowCloseDialog(false);
-              setActualCash('');
-            }}>
+            <Button type="button" variant="outline" onClick={handleCloseDialogClose}>
               {t('common.cancel')}
             </Button>
             <Button

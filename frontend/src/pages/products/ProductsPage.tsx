@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from '@/shared/hooks/useDebounce';
+import { useDialogClose } from '@/shared/hooks/useDialogClose';
 import { toast } from 'sonner';
 import {
   Plus,
@@ -119,6 +120,13 @@ export default function ProductsPage() {
       unit: 'piece',
       description: '',
     },
+  });
+
+  // Dialog close handler
+  const { handleOpenChange, handleClose } = useDialogClose({
+    onClose: setShowDialog,
+    formReset: form.reset,
+    onResetCallback: () => setEditingProduct(null),
   });
 
   // Fetch products
@@ -407,13 +415,7 @@ export default function ProductsPage() {
       </Card>
 
       {/* Product Dialog */}
-      <Dialog open={showDialog} onOpenChange={(open) => {
-        if (!open) {
-          setEditingProduct(null);
-          form.reset();
-        }
-        setShowDialog(open);
-      }}>
+      <Dialog open={showDialog} onOpenChange={handleOpenChange}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>
@@ -514,11 +516,7 @@ export default function ProductsPage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => {
-                  setShowDialog(false);
-                  setEditingProduct(null);
-                  form.reset();
-                }}
+                onClick={handleClose}
               >
                 {t('common.cancel')}
               </Button>

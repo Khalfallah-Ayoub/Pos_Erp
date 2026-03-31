@@ -42,6 +42,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useDebounce } from '@/shared/hooks/useDebounce';
+import { useDialogClose } from '@/shared/hooks/useDialogClose';
 
 // Types
 interface Supplier {
@@ -92,6 +93,22 @@ export default function SuppliersPage() {
       taxNumber: '',
     },
   });
+
+  // Dialog hooks
+  const { handleOpenChange: handleSupplierDialogChange, handleClose: handleSupplierDialogClose } = useDialogClose({
+    onClose: setShowDialog,
+    formReset: form.reset,
+    onResetCallback: () => setEditingSupplier(null),
+  });
+
+  const { handleOpenChange: handlePaymentDialogChange, handleClose: handlePaymentDialogClose } = useDialogClose({
+    onClose: setShowPaymentDialog,
+    onResetCallback: () => {
+      setSelectedSupplier(null);
+      setPaymentAmount('');
+    },
+  });
+
 
   // Fetch suppliers
   const { data: suppliersData, isLoading } = useQuery({
@@ -407,13 +424,7 @@ export default function SuppliersPage() {
       </Card>
 
       {/* Supplier Dialog */}
-      <Dialog open={showDialog} onOpenChange={(open) => {
-        if (!open) {
-          setEditingSupplier(null);
-          form.reset();
-        }
-        setShowDialog(open);
-      }}>
+      <Dialog open={showDialog} onOpenChange={handleSupplierDialogChange}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>
@@ -452,11 +463,7 @@ export default function SuppliersPage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => {
-                  setShowDialog(false);
-                  setEditingSupplier(null);
-                  form.reset();
-                }}
+                onClick={handleSupplierDialogClose}
               >
                 {t('common.cancel')}
               </Button>
@@ -472,13 +479,7 @@ export default function SuppliersPage() {
       </Dialog>
 
       {/* Payment Dialog */}
-      <Dialog open={showPaymentDialog} onOpenChange={(open) => {
-        if (!open) {
-          setSelectedSupplier(null);
-          setPaymentAmount('');
-        }
-        setShowPaymentDialog(open);
-      }}>
+      <Dialog open={showPaymentDialog} onOpenChange={handlePaymentDialogChange}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>{t('suppliers.recordPayment')}</DialogTitle>
@@ -503,11 +504,7 @@ export default function SuppliersPage() {
             <Button
               type="button"
               variant="outline"
-              onClick={() => {
-                setShowPaymentDialog(false);
-                setSelectedSupplier(null);
-                setPaymentAmount('');
-              }}
+              onClick={handlePaymentDialogClose}
             >
               {t('common.cancel')}
             </Button>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from '@/shared/hooks/useDebounce';
+import { useDialogClose } from '@/shared/hooks/useDialogClose';
 import { toast } from 'sonner';
 import {
   Search,
@@ -79,6 +80,13 @@ export default function SalesPage() {
   const [page, setPage] = useState(1);
   const [showDetailsDialog, setShowDetailsDialog] = useState(false);
   const [selectedSale, setSelectedSale] = useState<Sale | null>(null);
+
+  // Dialog hook
+  const { handleOpenChange: handleDetailsDialogChange, handleClose: handleDetailsDialogClose } = useDialogClose({
+    onClose: setShowDetailsDialog,
+    onResetCallback: () => setSelectedSale(null),
+  });
+
 
   // Fetch sales
   const { data: salesData, isLoading } = useQuery({
@@ -396,12 +404,7 @@ export default function SalesPage() {
       </Card>
 
       {/* Sale Details Dialog */}
-      <Dialog open={showDetailsDialog} onOpenChange={(open) => {
-        if (!open) {
-          setSelectedSale(null);
-        }
-        setShowDetailsDialog(open);
-      }}>
+      <Dialog open={showDetailsDialog} onOpenChange={handleDetailsDialogChange}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>
@@ -476,10 +479,7 @@ export default function SalesPage() {
           )}
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => {
-              setShowDetailsDialog(false);
-              setSelectedSale(null);
-            }}>
+            <Button variant="outline" onClick={handleDetailsDialogClose}>
               {t('common.close')}
             </Button>
           </DialogFooter>

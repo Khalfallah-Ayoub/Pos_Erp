@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from '@/shared/hooks/useDebounce';
+import { useDialogClose } from '@/shared/hooks/useDialogClose';
 import { toast } from 'sonner';
 import {
   Search,
@@ -98,6 +99,17 @@ export default function DebtsPage() {
       return response.data.data;
     },
   });
+
+  // Dialog hook
+  const { handleOpenChange: handlePaymentDialogChange, handleClose: handlePaymentDialogClose } = useDialogClose({
+    onClose: setShowPaymentDialog,
+    onResetCallback: () => {
+      setSelectedDebt(null);
+      setPaymentAmount('');
+      setPaymentMethod('CASH');
+    },
+  });
+
 
   // Record payment
   const paymentMutation = useMutation({
@@ -384,14 +396,7 @@ export default function DebtsPage() {
       </Card>
 
       {/* Payment Dialog */}
-      <Dialog open={showPaymentDialog} onOpenChange={(open) => {
-        if (!open) {
-          setSelectedDebt(null);
-          setPaymentAmount('');
-          setPaymentMethod('CASH');
-        }
-        setShowPaymentDialog(open);
-      }}>
+      <Dialog open={showPaymentDialog} onOpenChange={handlePaymentDialogChange}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>{t('debts.recordPayment')}</DialogTitle>
@@ -435,12 +440,7 @@ export default function DebtsPage() {
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => {
-              setShowPaymentDialog(false);
-              setSelectedDebt(null);
-              setPaymentAmount('');
-              setPaymentMethod('CASH');
-            }}>
+            <Button type="button" variant="outline" onClick={handlePaymentDialogClose}>
               {t('common.cancel')}
             </Button>
             <Button

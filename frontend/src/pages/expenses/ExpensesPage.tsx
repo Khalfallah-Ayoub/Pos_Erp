@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from '@/shared/hooks/useDebounce';
+import { useDialogClose } from '@/shared/hooks/useDialogClose';
 import { toast } from 'sonner';
 import {
   Plus,
@@ -112,6 +113,14 @@ export default function ExpensesPage() {
       date: new Date().toISOString().split('T')[0],
     },
   });
+
+  // Dialog hook
+  const { handleOpenChange: handleExpenseDialogChange, handleClose: handleExpenseDialogClose } = useDialogClose({
+    onClose: setShowDialog,
+    formReset: form.reset,
+    onResetCallback: () => setEditingExpense(null),
+  });
+
 
   // Fetch expenses
   const { data: expensesData, isLoading } = useQuery({
@@ -459,13 +468,7 @@ export default function ExpensesPage() {
       </Card>
 
       {/* Expense Dialog */}
-      <Dialog open={showDialog} onOpenChange={(open) => {
-        if (!open) {
-          setEditingExpense(null);
-          form.reset();
-        }
-        setShowDialog(open);
-      }}>
+      <Dialog open={showDialog} onOpenChange={handleExpenseDialogChange}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>
@@ -519,11 +522,7 @@ export default function ExpensesPage() {
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => {
-                setShowDialog(false);
-                setEditingExpense(null);
-                form.reset();
-              }}>
+              <Button type="button" variant="outline" onClick={handleExpenseDialogClose}>
                 {t('common.cancel')}
               </Button>
               <Button

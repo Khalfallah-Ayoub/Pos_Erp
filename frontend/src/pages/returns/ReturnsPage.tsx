@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from '@/shared/hooks/useDebounce';
+import { useDialogClose } from '@/shared/hooks/useDialogClose';
 import { toast } from 'sonner';
 import {
   Plus,
@@ -101,6 +102,18 @@ export default function ReturnsPage() {
       refundMethod: '',
     },
   });
+
+  // Dialog hooks
+  const { handleOpenChange: handleReturnDialogChange, handleClose: handleReturnDialogClose } = useDialogClose({
+    onClose: setShowDialog,
+    formReset: form.reset,
+  });
+
+  const { handleOpenChange: handleDetailsDialogChange, handleClose: handleDetailsDialogClose } = useDialogClose({
+    onClose: setShowDetailsDialog,
+    onResetCallback: () => setSelectedReturn(null),
+  });
+
 
   // Fetch returns
   const { data: returnsData, isLoading } = useQuery({
@@ -386,12 +399,7 @@ export default function ReturnsPage() {
       </Card>
 
       {/* Create Return Dialog */}
-      <Dialog open={showDialog} onOpenChange={(open) => {
-        if (!open) {
-          form.reset();
-        }
-        setShowDialog(open);
-      }}>
+      <Dialog open={showDialog} onOpenChange={handleReturnDialogChange}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>{t('returns.createReturn')}</DialogTitle>
@@ -433,10 +441,7 @@ export default function ReturnsPage() {
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => {
-                setShowDialog(false);
-                form.reset();
-              }}>
+              <Button type="button" variant="outline" onClick={handleReturnDialogClose}>
                 {t('common.cancel')}
               </Button>
               <Button
@@ -451,12 +456,7 @@ export default function ReturnsPage() {
       </Dialog>
 
       {/* Return Details Dialog */}
-      <Dialog open={showDetailsDialog} onOpenChange={(open) => {
-        if (!open) {
-          setSelectedReturn(null);
-        }
-        setShowDetailsDialog(open);
-      }}>
+      <Dialog open={showDetailsDialog} onOpenChange={handleDetailsDialogChange}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>
@@ -521,7 +521,7 @@ export default function ReturnsPage() {
           )}
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowDetailsDialog(false)}>
+            <Button variant="outline" onClick={handleDetailsDialogClose}>
               {t('common.close')}
             </Button>
           </DialogFooter>

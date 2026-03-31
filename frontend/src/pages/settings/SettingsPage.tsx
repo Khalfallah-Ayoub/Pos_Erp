@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useDialogClose } from '@/shared/hooks/useDialogClose';
 import { toast } from 'sonner';
 import {
   Settings,
@@ -51,6 +52,19 @@ export default function SettingsPage() {
 
   const [editingShortcut, setEditingShortcut] = useState<ShortcutAction | null>(null);
   const [newKey, setNewKey] = useState('');
+  const [showEditDialog, setShowEditDialog] = useState(false);
+
+  // Dialog hook
+  const { handleOpenChange: handleShortcutDialogChange, handleClose: handleShortcutDialogClose } = useDialogClose({
+    onClose: setShowEditDialog,
+    onResetCallback: () => {
+      setEditingShortcut(null);
+      setNewKey('');
+    },
+  });
+
+
+
 
   const currentLanguage = i18n.language;
 
@@ -239,6 +253,7 @@ export default function SettingsPage() {
                           onClick={() => {
                             setEditingShortcut(shortcut);
                             setNewKey(shortcut.key);
+                            setShowEditDialog(true);
                           }}
                         >
                           <Edit className="h-4 w-4" />
@@ -254,12 +269,7 @@ export default function SettingsPage() {
       </Card>
 
       {/* Edit Shortcut Dialog */}
-      <Dialog open={!!editingShortcut} onOpenChange={(open) => {
-        if (!open) {
-          setEditingShortcut(null);
-          setNewKey('');
-        }
-      }}>
+      <Dialog open={showEditDialog} onOpenChange={handleShortcutDialogChange}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>{t('settings.editShortcut')}</DialogTitle>
@@ -322,8 +332,7 @@ export default function SettingsPage() {
               if (editingShortcut) {
                 updateShortcut(editingShortcut.id, editingShortcut.defaultKey);
               }
-              setEditingShortcut(null);
-              setNewKey('');
+              handleShortcutDialogClose();
             }}>
               {t('settings.resetToDefault')}
             </Button>
@@ -332,8 +341,7 @@ export default function SettingsPage() {
                 updateShortcut(editingShortcut.id, newKey);
                 toast.success(t('settings.shortcutUpdated'));
               }
-              setEditingShortcut(null);
-              setNewKey('');
+              handleShortcutDialogClose();
             }}>
               {t('common.save')}
             </Button>

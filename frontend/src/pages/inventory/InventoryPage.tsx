@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from '@/shared/hooks/useDebounce';
+import { useDialogClose } from '@/shared/hooks/useDialogClose';
 import { toast } from 'sonner';
 import {
   Plus,
@@ -99,6 +100,14 @@ export default function InventoryPage() {
       type: 'ADD',
     },
   });
+
+  // Dialog hook
+  const { handleOpenChange: handleAdjustDialogChange, handleClose: handleAdjustDialogClose } = useDialogClose({
+    onClose: setShowAdjustDialog,
+    formReset: form.reset,
+    onResetCallback: () => setAdjustmentType('ADJUST'),
+  });
+
 
   // Fetch inventory summary
   const { data: summaryData, isLoading: summaryLoading } = useQuery({
@@ -466,13 +475,7 @@ export default function InventoryPage() {
       </Tabs>
 
       {/* Stock Adjustment Dialog */}
-      <Dialog open={showAdjustDialog} onOpenChange={(open) => {
-        if (!open) {
-          form.reset();
-          setAdjustmentType('ADJUST');
-        }
-        setShowAdjustDialog(open);
-      }}>
+      <Dialog open={showAdjustDialog} onOpenChange={handleAdjustDialogChange}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>
@@ -511,11 +514,7 @@ export default function InventoryPage() {
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => {
-                setShowAdjustDialog(false);
-                form.reset();
-                setAdjustmentType('ADJUST');
-              }}>
+              <Button type="button" variant="outline" onClick={handleAdjustDialogClose}>
                 {t('common.cancel')}
               </Button>
               <Button

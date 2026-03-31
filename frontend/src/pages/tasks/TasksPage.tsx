@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from '@/shared/hooks/useDebounce';
+import { useDialogClose } from '@/shared/hooks/useDialogClose';
 import { toast } from 'sonner';
 import {
   Plus,
@@ -104,6 +105,14 @@ export default function TasksPage() {
       dueDate: '',
     },
   });
+
+  // Dialog hook
+  const { handleOpenChange: handleTaskDialogChange, handleClose: handleTaskDialogClose } = useDialogClose({
+    onClose: setShowDialog,
+    formReset: form.reset,
+    onResetCallback: () => setEditingTask(null),
+  });
+
 
   // Fetch tasks
   const { data: tasksData, isLoading } = useQuery({
@@ -488,13 +497,7 @@ export default function TasksPage() {
       </Card>
 
       {/* Task Dialog */}
-      <Dialog open={showDialog} onOpenChange={(open) => {
-        if (!open) {
-          setEditingTask(null);
-          form.reset();
-        }
-        setShowDialog(open);
-      }}>
+      <Dialog open={showDialog} onOpenChange={handleTaskDialogChange}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>
@@ -575,11 +578,7 @@ export default function TasksPage() {
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => {
-                setShowDialog(false);
-                setEditingTask(null);
-                form.reset();
-              }}>
+              <Button type="button" variant="outline" onClick={handleTaskDialogClose}>
                 {t('common.cancel')}
               </Button>
               <Button

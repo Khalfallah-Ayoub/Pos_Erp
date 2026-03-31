@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useDialogClose } from '@/shared/hooks/useDialogClose';
 import { toast } from 'sonner';
 import {
   Plus,
@@ -96,6 +97,14 @@ export default function UsersPage() {
       password: '',
     },
   });
+
+  // Dialog hook
+  const { handleOpenChange: handleUserDialogChange, handleClose: handleUserDialogClose } = useDialogClose({
+    onClose: setShowDialog,
+    formReset: form.reset,
+    onResetCallback: () => setEditingUser(null),
+  });
+
 
   // Fetch users
   const { data: usersData, isLoading } = useQuery({
@@ -467,13 +476,7 @@ export default function UsersPage() {
       </Card>
 
       {/* User Dialog */}
-      <Dialog open={showDialog} onOpenChange={(open) => {
-        if (!open) {
-          setEditingUser(null);
-          form.reset();
-        }
-        setShowDialog(open);
-      }}>
+      <Dialog open={showDialog} onOpenChange={handleUserDialogChange}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>
@@ -537,11 +540,7 @@ export default function UsersPage() {
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => {
-                setShowDialog(false);
-                setEditingUser(null);
-                form.reset();
-              }}>
+              <Button type="button" variant="outline" onClick={handleUserDialogClose}>
                 {t('common.cancel')}
               </Button>
               <Button

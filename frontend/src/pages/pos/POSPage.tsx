@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useDialogClose } from '@/shared/hooks/useDialogClose';
 import { toast } from 'sonner';
 import {
   Search,
@@ -116,6 +117,21 @@ export default function POSPage() {
   const [showCustomerDialog, setShowCustomerDialog] = useState(false);
   const [showShortcutsHelp, setShowShortcutsHelp] = useState(false);
   const discountInputRef = useRef<HTMLInputElement>(null);
+
+  // Dialog hooks
+  const { handleOpenChange: handlePaymentDialogChange, handleClose: handlePaymentDialogClose } = useDialogClose({
+    onClose: setShowPaymentDialog,
+    onResetCallback: () => setAmountReceived(0),
+  });
+
+  const { handleOpenChange: handleCustomerDialogChange, handleClose: handleCustomerDialogClose } = useDialogClose({
+    onClose: setShowCustomerDialog,
+  });
+
+  const { handleOpenChange: handleShortcutsDialogChange, handleClose: handleShortcutsDialogClose } = useDialogClose({
+    onClose: setShowShortcutsHelp,
+  });
+
 
   // Get current tab
   const currentTab = tabs.find((tab) => tab.id === activeTabId) || tabs[0];
@@ -858,12 +874,7 @@ export default function POSPage() {
       </Card>
 
       {/* Payment Dialog */}
-      <Dialog open={showPaymentDialog} onOpenChange={(open) => {
-        if (!open) {
-          setAmountReceived(0);
-        }
-        setShowPaymentDialog(open);
-      }}>
+      <Dialog open={showPaymentDialog} onOpenChange={handlePaymentDialogChange}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('pos.completeSale')}</DialogTitle>
@@ -899,10 +910,7 @@ export default function POSPage() {
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => {
-              setShowPaymentDialog(false);
-              setAmountReceived(0);
-            }}>
+            <Button variant="outline" onClick={handlePaymentDialogClose}>
               {t('common.cancel')}
             </Button>
             <Button
@@ -920,12 +928,7 @@ export default function POSPage() {
       </Dialog>
 
       {/* Customer Selection Dialog */}
-      <Dialog open={showCustomerDialog} onOpenChange={(open) => {
-        if (!open) {
-          // Dialog is closing - no state to reset for customer dialog
-        }
-        setShowCustomerDialog(open);
-      }}>
+      <Dialog open={showCustomerDialog} onOpenChange={handleCustomerDialogChange}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('pos.selectCustomer')}</DialogTitle>
@@ -963,12 +966,7 @@ export default function POSPage() {
       </Dialog>
 
       {/* Keyboard Shortcuts Help Dialog */}
-      <Dialog open={showShortcutsHelp} onOpenChange={(open) => {
-        if (!open) {
-          // Dialog is closing - shortcuts help doesn't have mutable state
-        }
-        setShowShortcutsHelp(open);
-      }}>
+      <Dialog open={showShortcutsHelp} onOpenChange={handleShortcutsDialogChange}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">

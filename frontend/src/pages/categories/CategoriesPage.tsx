@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from '@/shared/hooks/useDebounce';
+import { useDialogClose } from '@/shared/hooks/useDialogClose';
 import { toast } from 'sonner';
 import {
   Plus,
@@ -85,6 +86,14 @@ export default function CategoriesPage() {
       parentId: '',
     },
   });
+
+  // Dialog hook
+  const { handleOpenChange: handleCategoryDialogChange, handleClose: handleCategoryDialogClose } = useDialogClose({
+    onClose: setShowDialog,
+    formReset: form.reset,
+    onResetCallback: () => setEditingCategory(null),
+  });
+
 
   // Fetch categories
   const { data: categoriesData, isLoading } = useQuery({
@@ -305,13 +314,7 @@ export default function CategoriesPage() {
       </Card>
 
       {/* Category Dialog */}
-      <Dialog open={showDialog} onOpenChange={(open) => {
-        if (!open) {
-          setEditingCategory(null);
-          form.reset();
-        }
-        setShowDialog(open);
-      }}>
+      <Dialog open={showDialog} onOpenChange={handleCategoryDialogChange}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>
@@ -353,11 +356,7 @@ export default function CategoriesPage() {
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => {
-                setShowDialog(false);
-                setEditingCategory(null);
-                form.reset();
-              }}>
+              <Button type="button" variant="outline" onClick={handleCategoryDialogClose}>
                 {t('common.cancel')}
               </Button>
               <Button

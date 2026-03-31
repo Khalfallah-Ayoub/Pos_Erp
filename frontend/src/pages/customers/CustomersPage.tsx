@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from '@/shared/hooks/useDebounce';
+import { useDialogClose } from '@/shared/hooks/useDialogClose';
 import { toast } from 'sonner';
 import {
   Plus,
@@ -90,6 +91,14 @@ export default function CustomersPage() {
       creditLimit: 0,
     },
   });
+
+  // Dialog hook
+  const { handleOpenChange: handleCustomerDialogChange, handleClose: handleCustomerDialogClose } = useDialogClose({
+    onClose: setShowDialog,
+    formReset: form.reset,
+    onResetCallback: () => setEditingCustomer(null),
+  });
+
 
   // Fetch customers
   const { data: customersData, isLoading } = useQuery({
@@ -377,13 +386,7 @@ export default function CustomersPage() {
       </Card>
 
       {/* Customer Dialog */}
-      <Dialog open={showDialog} onOpenChange={(open) => {
-        if (!open) {
-          setEditingCustomer(null);
-          form.reset();
-        }
-        setShowDialog(open);
-      }}>
+      <Dialog open={showDialog} onOpenChange={handleCustomerDialogChange}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>
@@ -429,11 +432,7 @@ export default function CustomersPage() {
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => {
-                setShowDialog(false);
-                setEditingCustomer(null);
-                form.reset();
-              }}>
+              <Button type="button" variant="outline" onClick={handleCustomerDialogClose}>
                 {t('common.cancel')}
               </Button>
               <Button
