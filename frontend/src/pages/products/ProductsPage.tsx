@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useDebounce } from '@/shared/hooks/useDebounce';
 import { toast } from 'sonner';
 import {
   Plus,
@@ -90,32 +91,13 @@ const productSchema = z.object({
 
 type ProductFormValues = z.infer<typeof productSchema>;
 
-// Table Component
-function ProductTable() {
-  return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Code</TableHead>
-          <TableHead>Name</TableHead>
-          <TableHead>Category</TableHead>
-          <TableHead className="text-right">Cost</TableHead>
-          <TableHead className="text-right">Price</TableHead>
-          <TableHead className="text-center">Stock</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead className="w-12"></TableHead>
-        </TableRow>
-      </TableHeader>
-    </Table>
-  );
-}
-
 export default function ProductsPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   // State
   const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearchQuery = useDebounce(searchQuery, 300);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [page, setPage] = useState(1);
   const [showDialog, setShowDialog] = useState(false);
@@ -141,7 +123,7 @@ export default function ProductsPage() {
 
   // Fetch products
   const { data: productsData, isLoading } = useQuery({
-    queryKey: ['products', page, selectedCategory, searchQuery],
+    queryKey: ['products', page, selectedCategory, debouncedSearchQuery],
     queryFn: async () => {
       const params = new URLSearchParams({
         page: page.toString(),
@@ -150,8 +132,8 @@ export default function ProductsPage() {
       if (selectedCategory && selectedCategory !== 'all') {
         params.append('categoryId', selectedCategory);
       }
-      if (searchQuery) {
-        params.append('q', searchQuery);
+      if (debouncedSearchQuery) {
+        params.append('q', debouncedSearchQuery);
       }
       const response = await apiClient.get(`/api/products?${params}`);
       return response.data.data;
@@ -425,7 +407,13 @@ export default function ProductsPage() {
       </Card>
 
       {/* Product Dialog */}
-      <Dialog open={showDialog} onOpenChange={setShowDialog}>
+      <Dialog open={showDialog} onOpenChange={(open) => {
+        if (!open) {
+          setEditingProduct(null);
+          form.reset();
+        }
+        setShowDialog(open);
+      }}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>
@@ -523,12 +511,20 @@ export default function ProductsPage() {
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setShowDialog(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setShowDialog(false);
+                  setEditingProduct(null);
+                  form.reset();
+                }}
+              >
                 {t('common.cancel')}
               </Button>
               <Button
                 type="submit"
-                loading={createMutation.isPending || updateMutation.isPending}
+                disabled={createMutation.isPending || updateMutation.isPending}
               >
                 {editingProduct ? t('common.save') : t('common.add')}
               </Button>
@@ -538,37 +534,4 @@ export default function ProductsPage() {
       </Dialog>
     </div>
   );
-}
-
-// Add Table component
-function Table({ className, ...props }: React.HTMLAttributes<HTMLTableElement>) {
-  return (
-    <div className="relative w-full overflow-auto">
-      <table className={`w-full caption-bottom text-sm ${className}`} {...props} />
-    </div>
-  );
-}
-
-function TableHeader({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={`[&_tr]:border-b ${className}`} {...props} />;
-}
-
-function TableBody({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <tbody className={`[&_tr:last-child]:border-0 ${className}`} {...props} />;
-}
-
-function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {
-  return (
-    <tr className={`border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted ${className}`} {...props} />
-  );
-}
-
-function TableHead({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {
-  return (
-    <th className={`h-12 px-4 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0 ${className}`} {...props} />
-  );
-}
-
-function TableCell({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={`p-4 align-middle [&:has([role=checkbox])]:pr-0 ${className}`} {...props} />;
 }

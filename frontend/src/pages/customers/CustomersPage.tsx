@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useDebounce } from '@/shared/hooks/useDebounce';
 import { toast } from 'sonner';
 import {
   Plus,
@@ -20,6 +21,7 @@ import { Button } from '@/shared/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/card';
 import { Badge } from '@/shared/components/ui/badge';
 import { Skeleton } from '@/shared/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/components/ui/table';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -47,9 +49,9 @@ interface Customer {
   email?: string;
   address?: string;
   city?: string;
-  balance: number;
-  creditLimit: number;
-  totalPurchases: number;
+  balance?: number;
+  creditLimit?: number;
+  totalPurchases?: number;
   isActive: boolean;
 }
 
@@ -65,45 +67,13 @@ const customerSchema = z.object({
 
 type CustomerFormValues = z.infer<typeof customerSchema>;
 
-// Table Components
-function Table({ className, ...props }: React.HTMLAttributes<HTMLTableElement>) {
-  return (
-    <div className="relative w-full overflow-auto">
-      <table className={`w-full caption-bottom text-sm ${className}`} {...props} />
-    </div>
-  );
-}
-
-function TableHeader({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={`[&_tr]:border-b ${className}`} {...props} />;
-}
-
-function TableBody({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <tbody className={`[&_tr:last-child]:border-0 ${className}`} {...props} />;
-}
-
-function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {
-  return (
-    <tr className={`border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted ${className}`} {...props} />
-  );
-}
-
-function TableHead({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {
-  return (
-    <th className={`h-12 px-4 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0 ${className}`} {...props} />
-  );
-}
-
-function TableCell({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={`p-4 align-middle [&:has([role=checkbox])]:pr-0 ${className}`} {...props} />;
-}
-
 export default function CustomersPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   // State
   const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearchQuery = useDebounce(searchQuery, 300);
   const [page, setPage] = useState(1);
   const [showDialog, setShowDialog] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
@@ -123,14 +93,14 @@ export default function CustomersPage() {
 
   // Fetch customers
   const { data: customersData, isLoading } = useQuery({
-    queryKey: ['customers', page, searchQuery],
+    queryKey: ['customers', page, debouncedSearchQuery],
     queryFn: async () => {
       const params = new URLSearchParams({
         page: page.toString(),
         limit: '20',
       });
-      if (searchQuery) {
-        params.append('q', searchQuery);
+      if (debouncedSearchQuery) {
+        params.append('q', debouncedSearchQuery);
       }
       const response = await apiClient.get(`/api/customers?${params}`);
       return response.data.data;
@@ -213,8 +183,13 @@ export default function CustomersPage() {
     }
   };
 
-  const customers = customersData?.customers || customersData || [];
-  const pagination = customersData?.pagination;
+  const customers = Array.isArray(customersData)
+    ? customersData
+    : (customersData?.customers || []);
+
+  const pagination = Array.isArray(customersData)
+    ? undefined
+    : customersData?.pagination;
 
   return (
     <div className="space-y-6">
@@ -329,14 +304,14 @@ export default function CustomersPage() {
                       )}
                     </TableCell>
                     <TableCell className="text-right">
-                      <span className={customer.balance > 0 ? 'text-green-600' : customer.balance < 0 ? 'text-red-600' : ''}>
-                        {customer.balance.toLocaleString()}
+                      <span className={(customer.balance ?? 0) > 0 ? 'text-green-600' : (customer.balance ?? 0) < 0 ? 'text-red-600' : ''}>
+                        {(customer.balance ?? 0).toLocaleString()}
                       </span>
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1">
                         <CreditCard className="h-3 w-3 text-muted-foreground" />
-                        {customer.creditLimit.toLocaleString()}
+                        {(customer.creditLimit ?? 0).toLocaleString()}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -402,7 +377,13 @@ export default function CustomersPage() {
       </Card>
 
       {/* Customer Dialog */}
-      <Dialog open={showDialog} onOpenChange={setShowDialog}>
+      <Dialog open={showDialog} onOpenChange={(open) => {
+        if (!open) {
+          setEditingCustomer(null);
+          form.reset();
+        }
+        setShowDialog(open);
+      }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>
@@ -448,7 +429,11 @@ export default function CustomersPage() {
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setShowDialog(false)}>
+              <Button type="button" variant="outline" onClick={() => {
+                setShowDialog(false);
+                setEditingCustomer(null);
+                form.reset();
+              }}>
                 {t('common.cancel')}
               </Button>
               <Button

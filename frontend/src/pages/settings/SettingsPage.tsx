@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
@@ -11,16 +12,45 @@ import {
   Shield,
   Database,
   Check,
+  Keyboard,
+  RotateCcw,
+  Edit,
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/shared/components/ui/card';
 import { Label } from '@/shared/components/ui/label';
 import { Separator } from '@/shared/components/ui/separator';
+import { Switch } from '@/shared/components/ui/switch';
+import { Badge } from '@/shared/components/ui/badge';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/components/ui/select';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/shared/components/ui/dialog';
 import { useTheme } from '@/app/providers/ThemeProvider';
+import {
+  useShortcuts,
+  AVAILABLE_KEYS,
+  formatShortcutKey,
+  ShortcutAction,
+} from '@/shared/hooks/useKeyboardShortcuts';
 
 export default function SettingsPage() {
   const { t, i18n } = useTranslation();
   const { theme, setTheme, resolvedTheme } = useTheme();
+  const { shortcuts, updateShortcut, toggleShortcut, resetToDefaults } = useShortcuts();
+
+  const [editingShortcut, setEditingShortcut] = useState<ShortcutAction | null>(null);
+  const [newKey, setNewKey] = useState('');
 
   const currentLanguage = i18n.language;
 
@@ -44,9 +74,14 @@ export default function SettingsPage() {
 
   const languages = [
     { value: 'en', label: 'English', flag: '🇬🇧' },
-    { value: 'fr', label: 'Francais', flag: '🇫🇷' },
+    { value: 'fr', label: 'Français', flag: '🇫🇷' },
     { value: 'ar', label: 'العربية', flag: '🇸🇦' },
   ];
+
+  const getCurrentLanguageLabel = () => {
+    const lang = languages.find((l) => l.value === currentLanguage);
+    return lang ? `${lang.flag} ${lang.label}` : 'English';
+  };
 
   return (
     <div className="space-y-6">
@@ -89,7 +124,7 @@ export default function SettingsPage() {
                     <Icon className="h-6 w-6" />
                     <span>{themeOption.label}</span>
                     {isSelected && (
-                      <Check className="h-4 w-4 absolute top-2 right-2" />
+                      <Check className="h-4 w-4 absolute top-2 end-2" />
                     )}
                   </Button>
                 );
@@ -116,28 +151,195 @@ export default function SettingsPage() {
         <CardContent className="space-y-6">
           <div className="space-y-4">
             <Label className="text-base">{t('settings.language')}</Label>
-            <div className="grid grid-cols-3 gap-4">
-              {languages.map((lang) => {
-                const isSelected = currentLanguage === lang.value;
-                return (
-                  <Button
-                    key={lang.value}
-                    variant={isSelected ? 'default' : 'outline'}
-                    className="h-auto py-4 flex-col gap-2 relative"
-                    onClick={() => handleLanguageChange(lang.value)}
-                  >
-                    <span className="text-2xl">{lang.flag}</span>
-                    <span className="text-sm">{lang.label}</span>
-                    {isSelected && (
-                      <Check className="h-4 w-4 absolute top-2 right-2" />
-                    )}
-                  </Button>
-                );
-              })}
-            </div>
+            <Select value={currentLanguage} onValueChange={handleLanguageChange}>
+              <SelectTrigger className="w-full max-w-xs">
+                <SelectValue>
+                  {getCurrentLanguageLabel()}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {languages.map((lang) => (
+                  <SelectItem key={lang.value} value={lang.value}>
+                    <span className="flex items-center gap-2">
+                      <span className="text-lg">{lang.flag}</span>
+                      <span>{lang.label}</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </CardContent>
       </Card>
+
+      {/* Keyboard Shortcuts Settings */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Keyboard className="h-5 w-5" />
+                {t('settings.keyboardShortcuts')}
+              </CardTitle>
+              <CardDescription>
+                {t('settings.keyboardShortcutsDesc')}
+              </CardDescription>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => {
+              resetToDefaults();
+              toast.success(t('settings.shortcutsReset'));
+            }}>
+              <RotateCcw className="h-4 w-4 me-2" />
+              {t('settings.resetDefaults')}
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {/* Group shortcuts by category */}
+          {(['sales', 'payment', 'search', 'tabs', 'general'] as const).map((category) => {
+            const categoryShortcuts = Object.values(shortcuts).filter(
+              (s) => s.category === category
+            );
+            if (categoryShortcuts.length === 0) return null;
+
+            return (
+              <div key={category} className="space-y-3">
+                <h4 className="font-semibold text-sm text-primary capitalize">
+                  {t(`pos.shortcuts.${category}`)}
+                </h4>
+                <div className="space-y-2">
+                  {categoryShortcuts.map((shortcut) => (
+                    <div
+                      key={shortcut.id}
+                      className="flex items-center justify-between p-3 bg-muted/50 rounded-lg"
+                    >
+                      <div className="flex items-center gap-3">
+                        <Switch
+                          checked={shortcut.enabled}
+                          onCheckedChange={(checked) => toggleShortcut(shortcut.id, checked)}
+                        />
+                        <div>
+                          <p className="text-sm font-medium">{t(shortcut.name)}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant={shortcut.enabled ? 'default' : 'secondary'}>
+                          <kbd className="font-mono text-xs">
+                            {formatShortcutKey(shortcut.key)}
+                          </kbd>
+                        </Badge>
+                        {shortcut.key !== shortcut.defaultKey && (
+                          <Badge variant="outline" className="text-xs">
+                            {t('settings.modified')}
+                          </Badge>
+                        )}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setEditingShortcut(shortcut);
+                            setNewKey(shortcut.key);
+                          }}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </CardContent>
+      </Card>
+
+      {/* Edit Shortcut Dialog */}
+      <Dialog open={!!editingShortcut} onOpenChange={(open) => {
+        if (!open) {
+          setEditingShortcut(null);
+          setNewKey('');
+        }
+      }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>{t('settings.editShortcut')}</DialogTitle>
+          </DialogHeader>
+
+          {editingShortcut && (
+            <div className="space-y-4">
+              <div>
+                <Label>{t('settings.action')}</Label>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {t(editingShortcut.name)}
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label>{t('settings.shortcutKey')}</Label>
+                <Select value={newKey} onValueChange={setNewKey}>
+                  <SelectTrigger>
+                    <SelectValue>
+                      <kbd className="font-mono">{formatShortcutKey(newKey)}</kbd>
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent className="max-h-[300px]">
+                    {AVAILABLE_KEYS.map((key) => {
+                      const isUsed = Object.values(shortcuts).some(
+                        (s) => s.key === key && s.id !== editingShortcut.id
+                      );
+                      return (
+                        <SelectItem
+                          key={key}
+                          value={key}
+                          disabled={isUsed}
+                        >
+                          <span className="flex items-center gap-2">
+                            <kbd className="font-mono text-xs">{formatShortcutKey(key)}</kbd>
+                            {isUsed && (
+                              <span className="text-xs text-muted-foreground">
+                                ({t('settings.inUse')})
+                              </span>
+                            )}
+                          </span>
+                        </SelectItem>
+                      );
+                    })}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <span>{t('settings.default')}:</span>
+                <kbd className="font-mono bg-muted px-2 py-1 rounded text-xs">
+                  {formatShortcutKey(editingShortcut.defaultKey)}
+                </kbd>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => {
+              if (editingShortcut) {
+                updateShortcut(editingShortcut.id, editingShortcut.defaultKey);
+              }
+              setEditingShortcut(null);
+              setNewKey('');
+            }}>
+              {t('settings.resetToDefault')}
+            </Button>
+            <Button onClick={() => {
+              if (editingShortcut && newKey) {
+                updateShortcut(editingShortcut.id, newKey);
+                toast.success(t('settings.shortcutUpdated'));
+              }
+              setEditingShortcut(null);
+              setNewKey('');
+            }}>
+              {t('common.save')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Other Settings Sections (Placeholders) */}
       <div className="grid gap-6 md:grid-cols-2">
@@ -224,7 +426,7 @@ export default function SettingsPage() {
             <Separator />
             <div className="flex justify-between">
               <span className="text-muted-foreground">{t('settings.language')}</span>
-              <span>{currentLanguage === 'ar' ? 'العربية' : currentLanguage === 'fr' ? 'Francais' : 'English'}</span>
+              <span>{getCurrentLanguageLabel()}</span>
             </div>
             <Separator />
             <div className="flex justify-between">

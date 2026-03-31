@@ -19,6 +19,7 @@ import { Button } from '@/shared/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/shared/components/ui/card';
 import { Badge } from '@/shared/components/ui/badge';
 import { Skeleton } from '@/shared/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/components/ui/table';
 import {
   Dialog,
   DialogContent,
@@ -45,39 +46,6 @@ interface Shift {
   difference?: number;
   status: 'OPEN' | 'CLOSED' | 'RECONCILED';
   notes?: string;
-}
-
-// Table Components
-function Table({ className, ...props }: React.HTMLAttributes<HTMLTableElement>) {
-  return (
-    <div className="relative w-full overflow-auto">
-      <table className={`w-full caption-bottom text-sm ${className}`} {...props} />
-    </div>
-  );
-}
-
-function TableHeader({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={`[&_tr]:border-b ${className}`} {...props} />;
-}
-
-function TableBody({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <tbody className={`[&_tr:last-child]:border-0 ${className}`} {...props} />;
-}
-
-function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {
-  return (
-    <tr className={`border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted ${className}`} {...props} />
-  );
-}
-
-function TableHead({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {
-  return (
-    <th className={`h-12 px-4 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0 ${className}`} {...props} />
-  );
-}
-
-function TableCell({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={`p-4 align-middle [&:has([role=checkbox])]:pr-0 ${className}`} {...props} />;
 }
 
 export default function ShiftsPage() {
@@ -169,8 +137,13 @@ export default function ShiftsPage() {
     }
   };
 
-  const shifts = shiftsData?.shifts || shiftsData || [];
-  const pagination = shiftsData?.pagination;
+  const shifts = Array.isArray(shiftsData)
+    ? shiftsData
+    : (shiftsData?.shifts || []);
+
+  const pagination = Array.isArray(shiftsData)
+    ? undefined
+    : shiftsData?.pagination;
 
   return (
     <div className="space-y-6">
@@ -405,7 +378,12 @@ export default function ShiftsPage() {
       </Card>
 
       {/* Close Shift Dialog */}
-      <Dialog open={showCloseDialog} onOpenChange={setShowCloseDialog}>
+      <Dialog open={showCloseDialog} onOpenChange={(open) => {
+        if (!open) {
+          setActualCash('');
+        }
+        setShowCloseDialog(open);
+      }}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>{t('shifts.closeShift')}</DialogTitle>
@@ -439,7 +417,10 @@ export default function ShiftsPage() {
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setShowCloseDialog(false)}>
+            <Button type="button" variant="outline" onClick={() => {
+              setShowCloseDialog(false);
+              setActualCash('');
+            }}>
               {t('common.cancel')}
             </Button>
             <Button

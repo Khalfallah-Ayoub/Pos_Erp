@@ -21,6 +21,7 @@ import { Button } from '@/shared/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/card';
 import { Badge } from '@/shared/components/ui/badge';
 import { Skeleton } from '@/shared/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/components/ui/table';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -40,6 +41,7 @@ import { apiClient } from '@/shared/api';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { useDebounce } from '@/shared/hooks/useDebounce';
 
 // Types
 interface Supplier {
@@ -65,45 +67,13 @@ const supplierSchema = z.object({
 
 type SupplierFormValues = z.infer<typeof supplierSchema>;
 
-// Table Components
-function Table({ className, ...props }: React.HTMLAttributes<HTMLTableElement>) {
-  return (
-    <div className="relative w-full overflow-auto">
-      <table className={`w-full caption-bottom text-sm ${className}`} {...props} />
-    </div>
-  );
-}
-
-function TableHeader({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={`[&_tr]:border-b ${className}`} {...props} />;
-}
-
-function TableBody({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <tbody className={`[&_tr:last-child]:border-0 ${className}`} {...props} />;
-}
-
-function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {
-  return (
-    <tr className={`border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted ${className}`} {...props} />
-  );
-}
-
-function TableHead({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {
-  return (
-    <th className={`h-12 px-4 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0 ${className}`} {...props} />
-  );
-}
-
-function TableCell({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={`p-4 align-middle [&:has([role=checkbox])]:pr-0 ${className}`} {...props} />;
-}
-
 export default function SuppliersPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   // State
   const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearchQuery = useDebounce(searchQuery, 300);
   const [page, setPage] = useState(1);
   const [showDialog, setShowDialog] = useState(false);
   const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
@@ -125,14 +95,14 @@ export default function SuppliersPage() {
 
   // Fetch suppliers
   const { data: suppliersData, isLoading } = useQuery({
-    queryKey: ['suppliers', page, searchQuery],
+    queryKey: ['suppliers', page, debouncedSearchQuery],
     queryFn: async () => {
       const params = new URLSearchParams({
         page: page.toString(),
         limit: '20',
       });
-      if (searchQuery) {
-        params.append('q', searchQuery);
+      if (debouncedSearchQuery) {
+        params.append('q', debouncedSearchQuery);
       }
       const response = await apiClient.get(`/api/suppliers?${params}`);
       return response.data.data;
@@ -437,7 +407,13 @@ export default function SuppliersPage() {
       </Card>
 
       {/* Supplier Dialog */}
-      <Dialog open={showDialog} onOpenChange={setShowDialog}>
+      <Dialog open={showDialog} onOpenChange={(open) => {
+        if (!open) {
+          setEditingSupplier(null);
+          form.reset();
+        }
+        setShowDialog(open);
+      }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>
@@ -473,7 +449,15 @@ export default function SuppliersPage() {
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setShowDialog(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setShowDialog(false);
+                  setEditingSupplier(null);
+                  form.reset();
+                }}
+              >
                 {t('common.cancel')}
               </Button>
               <Button
@@ -488,7 +472,13 @@ export default function SuppliersPage() {
       </Dialog>
 
       {/* Payment Dialog */}
-      <Dialog open={showPaymentDialog} onOpenChange={setShowPaymentDialog}>
+      <Dialog open={showPaymentDialog} onOpenChange={(open) => {
+        if (!open) {
+          setSelectedSupplier(null);
+          setPaymentAmount('');
+        }
+        setShowPaymentDialog(open);
+      }}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>{t('suppliers.recordPayment')}</DialogTitle>
@@ -510,7 +500,15 @@ export default function SuppliersPage() {
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setShowPaymentDialog(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setShowPaymentDialog(false);
+                setSelectedSupplier(null);
+                setPaymentAmount('');
+              }}
+            >
               {t('common.cancel')}
             </Button>
             <Button

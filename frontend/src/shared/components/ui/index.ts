@@ -13,3 +13,6 @@ export * from './badge';
 export * from './avatar';
 export * from './skeleton';
 export * from './tooltip';
+export * from './switch';
+export * from './popover';
+export * from './table';

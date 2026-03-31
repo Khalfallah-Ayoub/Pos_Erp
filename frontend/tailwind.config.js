@@ -62,6 +62,30 @@ export default {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      // RTL-aware spacing using logical properties
+      spacing: {
+        'inline-start': 'var(--spacing-inline-start)',
+        'inline-end': 'var(--spacing-inline-end)',
+      },
+      // Logical margin utilities
+      margin: {
+        'is': 'var(--margin-inline-start)',
+        'ie': 'var(--margin-inline-end)',
+        'bs': 'var(--margin-block-start)',
+        'be': 'var(--margin-block-end)',
+      },
+      // Logical padding utilities
+      padding: {
+        'is': 'var(--padding-inline-start)',
+        'ie': 'var(--padding-inline-end)',
+        'bs': 'var(--padding-block-start)',
+        'be': 'var(--padding-block-end)',
+      },
+      // Logical inset utilities
+      inset: {
+        'inline-start': '0',
+        'inline-end': '0',
+      },
       keyframes: {
         "accordion-down": {
           from: { height: "0" },
@@ -112,5 +136,86 @@ export default {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [
+    require("tailwindcss-animate"),
+    // Custom RTL plugin for logical properties
+    function({ addUtilities }) {
+      addUtilities({
+        // Margin Start/End
+        '.ms-0': { 'margin-inline-start': '0' },
+        '.ms-1': { 'margin-inline-start': '0.25rem' },
+        '.ms-2': { 'margin-inline-start': '0.5rem' },
+        '.ms-3': { 'margin-inline-start': '0.75rem' },
+        '.ms-4': { 'margin-inline-start': '1rem' },
+        '.ms-5': { 'margin-inline-start': '1.25rem' },
+        '.ms-6': { 'margin-inline-start': '1.5rem' },
+        '.ms-8': { 'margin-inline-start': '2rem' },
+        '.ms-auto': { 'margin-inline-start': 'auto' },
+        '.me-0': { 'margin-inline-end': '0' },
+        '.me-1': { 'margin-inline-end': '0.25rem' },
+        '.me-2': { 'margin-inline-end': '0.5rem' },
+        '.me-3': { 'margin-inline-end': '0.75rem' },
+        '.me-4': { 'margin-inline-end': '1rem' },
+        '.me-5': { 'margin-inline-end': '1.25rem' },
+        '.me-6': { 'margin-inline-end': '1.5rem' },
+        '.me-8': { 'margin-inline-end': '2rem' },
+        '.me-auto': { 'margin-inline-end': 'auto' },
+        // Padding Start/End
+        '.ps-0': { 'padding-inline-start': '0' },
+        '.ps-1': { 'padding-inline-start': '0.25rem' },
+        '.ps-2': { 'padding-inline-start': '0.5rem' },
+        '.ps-3': { 'padding-inline-start': '0.75rem' },
+        '.ps-4': { 'padding-inline-start': '1rem' },
+        '.ps-5': { 'padding-inline-start': '1.25rem' },
+        '.ps-6': { 'padding-inline-start': '1.5rem' },
+        '.ps-8': { 'padding-inline-start': '2rem' },
+        '.pe-0': { 'padding-inline-end': '0' },
+        '.pe-1': { 'padding-inline-end': '0.25rem' },
+        '.pe-2': { 'padding-inline-end': '0.5rem' },
+        '.pe-3': { 'padding-inline-end': '0.75rem' },
+        '.pe-4': { 'padding-inline-end': '1rem' },
+        '.pe-5': { 'padding-inline-end': '1.25rem' },
+        '.pe-6': { 'padding-inline-end': '1.5rem' },
+        '.pe-8': { 'padding-inline-end': '2rem' },
+        '.pe-10': { 'padding-inline-end': '2.5rem' },
+        // Inset Start/End
+        '.start-0': { 'inset-inline-start': '0' },
+        '.start-1': { 'inset-inline-start': '0.25rem' },
+        '.start-2': { 'inset-inline-start': '0.5rem' },
+        '.start-3': { 'inset-inline-start': '0.75rem' },
+        '.start-4': { 'inset-inline-start': '1rem' },
+        '.end-0': { 'inset-inline-end': '0' },
+        '.end-1': { 'inset-inline-end': '0.25rem' },
+        '.end-2': { 'inset-inline-end': '0.5rem' },
+        '.end-3': { 'inset-inline-end': '0.75rem' },
+        '.end-4': { 'inset-inline-end': '1rem' },
+        '.-end-1': { 'inset-inline-end': '-0.25rem' },
+        // Border Start/End
+        '.border-s': { 'border-inline-start-width': '1px' },
+        '.border-e': { 'border-inline-end-width': '1px' },
+        '.border-s-0': { 'border-inline-start-width': '0' },
+        '.border-e-0': { 'border-inline-end-width': '0' },
+        // Border Radius Start/End
+        '.rounded-s-md': {
+          'border-start-start-radius': '0.375rem',
+          'border-end-start-radius': '0.375rem'
+        },
+        '.rounded-e-md': {
+          'border-start-end-radius': '0.375rem',
+          'border-end-end-radius': '0.375rem'
+        },
+        '.rounded-s-lg': {
+          'border-start-start-radius': '0.5rem',
+          'border-end-start-radius': '0.5rem'
+        },
+        '.rounded-e-lg': {
+          'border-start-end-radius': '0.5rem',
+          'border-end-end-radius': '0.5rem'
+        },
+        // Text Alignment
+        '.text-start': { 'text-align': 'start' },
+        '.text-end': { 'text-align': 'end' },
+      });
+    },
+  ],
 };

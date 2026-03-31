@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useDebounce } from '@/shared/hooks/useDebounce';
 import { toast } from 'sonner';
 import {
   Plus,
@@ -33,6 +34,14 @@ import {
   DialogTitle,
 } from '@/shared/components/ui/dialog';
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/shared/components/ui/table';
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -49,7 +58,7 @@ import { z } from 'zod';
 interface Expense {
   id: string;
   category: string;
-  amount: number;
+  amount?: number;
   description?: string;
   supplierId?: string;
   supplierName?: string;
@@ -80,45 +89,13 @@ const expenseSchema = z.object({
 
 type ExpenseFormValues = z.infer<typeof expenseSchema>;
 
-// Table Components
-function Table({ className, ...props }: React.HTMLAttributes<HTMLTableElement>) {
-  return (
-    <div className="relative w-full overflow-auto">
-      <table className={`w-full caption-bottom text-sm ${className}`} {...props} />
-    </div>
-  );
-}
-
-function TableHeader({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={`[&_tr]:border-b ${className}`} {...props} />;
-}
-
-function TableBody({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <tbody className={`[&_tr:last-child]:border-0 ${className}`} {...props} />;
-}
-
-function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {
-  return (
-    <tr className={`border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted ${className}`} {...props} />
-  );
-}
-
-function TableHead({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {
-  return (
-    <th className={`h-12 px-4 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0 ${className}`} {...props} />
-  );
-}
-
-function TableCell({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={`p-4 align-middle [&:has([role=checkbox])]:pr-0 ${className}`} {...props} />;
-}
-
 export default function ExpensesPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   // State
   const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearchQuery = useDebounce(searchQuery, 300);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [page, setPage] = useState(1);
   const [showDialog, setShowDialog] = useState(false);
@@ -138,7 +115,7 @@ export default function ExpensesPage() {
 
   // Fetch expenses
   const { data: expensesData, isLoading } = useQuery({
-    queryKey: ['expenses', page, categoryFilter, searchQuery],
+    queryKey: ['expenses', page, categoryFilter, debouncedSearchQuery],
     queryFn: async () => {
       const params = new URLSearchParams({
         page: page.toString(),
@@ -147,8 +124,8 @@ export default function ExpensesPage() {
       if (categoryFilter && categoryFilter !== 'all') {
         params.append('category', categoryFilter);
       }
-      if (searchQuery) {
-        params.append('q', searchQuery);
+      if (debouncedSearchQuery) {
+        params.append('q', debouncedSearchQuery);
       }
       const response = await apiClient.get(`/api/expenses?${params}`);
       return response.data.data;
@@ -239,8 +216,8 @@ export default function ExpensesPage() {
     }
   };
 
-  const expenses = expensesData?.expenses || expensesData || [];
-  const pagination = expensesData?.pagination;
+  const expenses = Array.isArray(expensesData) ? expensesData : (expensesData?.expenses || []);
+  const pagination = Array.isArray(expensesData) ? undefined : expensesData?.pagination;
 
   return (
     <div className="space-y-6">
@@ -422,7 +399,7 @@ export default function ExpensesPage() {
                       {expense.supplierName || '-'}
                     </TableCell>
                     <TableCell className="text-right font-bold text-destructive">
-                      {expense.amount.toLocaleString()}
+                      {(expense.amount ?? 0).toLocaleString()}
                     </TableCell>
                     <TableCell>
                       <DropdownMenu>
@@ -482,7 +459,13 @@ export default function ExpensesPage() {
       </Card>
 
       {/* Expense Dialog */}
-      <Dialog open={showDialog} onOpenChange={setShowDialog}>
+      <Dialog open={showDialog} onOpenChange={(open) => {
+        if (!open) {
+          setEditingExpense(null);
+          form.reset();
+        }
+        setShowDialog(open);
+      }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>
@@ -536,7 +519,11 @@ export default function ExpensesPage() {
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setShowDialog(false)}>
+              <Button type="button" variant="outline" onClick={() => {
+                setShowDialog(false);
+                setEditingExpense(null);
+                form.reset();
+              }}>
                 {t('common.cancel')}
               </Button>
               <Button

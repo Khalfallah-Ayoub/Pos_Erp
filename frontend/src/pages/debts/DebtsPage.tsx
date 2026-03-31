@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useDebounce } from '@/shared/hooks/useDebounce';
 import { toast } from 'sonner';
 import {
   Search,
@@ -18,6 +19,7 @@ import { Button } from '@/shared/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/shared/components/ui/card';
 import { Badge } from '@/shared/components/ui/badge';
 import { Skeleton } from '@/shared/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/components/ui/table';
 import {
   Dialog,
   DialogContent,
@@ -40,8 +42,8 @@ interface Debt {
   id: string;
   customerId: string;
   customerName: string;
-  originalAmount: number;
-  remainingAmount: number;
+  originalAmount?: number;
+  remainingAmount?: number;
   dueDate?: string;
   status: 'PENDING' | 'PARTIALLY_PAID' | 'PAID' | 'OVERDUE';
   createdAt: string;
@@ -55,45 +57,13 @@ interface DebtPayment {
   paidAt: string;
 }
 
-// Table Components
-function Table({ className, ...props }: React.HTMLAttributes<HTMLTableElement>) {
-  return (
-    <div className="relative w-full overflow-auto">
-      <table className={`w-full caption-bottom text-sm ${className}`} {...props} />
-    </div>
-  );
-}
-
-function TableHeader({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={`[&_tr]:border-b ${className}`} {...props} />;
-}
-
-function TableBody({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <tbody className={`[&_tr:last-child]:border-0 ${className}`} {...props} />;
-}
-
-function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {
-  return (
-    <tr className={`border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted ${className}`} {...props} />
-  );
-}
-
-function TableHead({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {
-  return (
-    <th className={`h-12 px-4 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0 ${className}`} {...props} />
-  );
-}
-
-function TableCell({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={`p-4 align-middle [&:has([role=checkbox])]:pr-0 ${className}`} {...props} />;
-}
-
 export default function DebtsPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   // State
   const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearchQuery = useDebounce(searchQuery, 300);
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [page, setPage] = useState(1);
   const [showPaymentDialog, setShowPaymentDialog] = useState(false);
@@ -103,7 +73,7 @@ export default function DebtsPage() {
 
   // Fetch debts
   const { data: debtsData, isLoading } = useQuery({
-    queryKey: ['debts', page, statusFilter, searchQuery],
+    queryKey: ['debts', page, statusFilter, debouncedSearchQuery],
     queryFn: async () => {
       const params = new URLSearchParams({
         page: page.toString(),
@@ -112,8 +82,8 @@ export default function DebtsPage() {
       if (statusFilter && statusFilter !== 'all') {
         params.append('status', statusFilter);
       }
-      if (searchQuery) {
-        params.append('q', searchQuery);
+      if (debouncedSearchQuery) {
+        params.append('q', debouncedSearchQuery);
       }
       const response = await apiClient.get(`/api/debts?${params}`);
       return response.data.data;
@@ -149,7 +119,7 @@ export default function DebtsPage() {
 
   const handleRecordPayment = (debt: Debt) => {
     setSelectedDebt(debt);
-    setPaymentAmount(debt.remainingAmount.toString());
+    setPaymentAmount((debt.remainingAmount ?? 0).toString());
     setShowPaymentDialog(true);
   };
 
@@ -178,8 +148,13 @@ export default function DebtsPage() {
     }
   };
 
-  const debts = debtsData?.debts || debtsData || [];
-  const pagination = debtsData?.pagination;
+  const debts = Array.isArray(debtsData)
+    ? debtsData
+    : (debtsData?.debts || []);
+
+  const pagination = Array.isArray(debtsData)
+    ? undefined
+    : debtsData?.pagination;
 
   return (
     <div className="space-y-6">
@@ -345,10 +320,10 @@ export default function DebtsPage() {
                       </div>
                     </TableCell>
                     <TableCell className="text-right">
-                      {debt.originalAmount.toLocaleString()}
+                      {(debt.originalAmount ?? 0).toLocaleString()}
                     </TableCell>
                     <TableCell className="text-right font-bold text-warning">
-                      {debt.remainingAmount.toLocaleString()}
+                      {(debt.remainingAmount ?? 0).toLocaleString()}
                     </TableCell>
                     <TableCell>
                       {debt.dueDate ? (
@@ -409,7 +384,14 @@ export default function DebtsPage() {
       </Card>
 
       {/* Payment Dialog */}
-      <Dialog open={showPaymentDialog} onOpenChange={setShowPaymentDialog}>
+      <Dialog open={showPaymentDialog} onOpenChange={(open) => {
+        if (!open) {
+          setSelectedDebt(null);
+          setPaymentAmount('');
+          setPaymentMethod('CASH');
+        }
+        setShowPaymentDialog(open);
+      }}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>{t('debts.recordPayment')}</DialogTitle>
@@ -423,7 +405,7 @@ export default function DebtsPage() {
 
             <div className="text-sm">
               <span className="text-muted-foreground">{t('debts.remainingAmount')}:</span>
-              <p className="font-bold text-warning">{selectedDebt?.remainingAmount.toLocaleString()}</p>
+              <p className="font-bold text-warning">{(selectedDebt?.remainingAmount ?? 0).toLocaleString()}</p>
             </div>
 
             <div className="space-y-2">
@@ -453,7 +435,12 @@ export default function DebtsPage() {
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setShowPaymentDialog(false)}>
+            <Button type="button" variant="outline" onClick={() => {
+              setShowPaymentDialog(false);
+              setSelectedDebt(null);
+              setPaymentAmount('');
+              setPaymentMethod('CASH');
+            }}>
               {t('common.cancel')}
             </Button>
             <Button

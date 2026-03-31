@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useDebounce } from '@/shared/hooks/useDebounce';
 import { toast } from 'sonner';
 import {
   Plus,
@@ -24,6 +25,7 @@ import { Button } from '@/shared/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/card';
 import { Badge } from '@/shared/components/ui/badge';
 import { Skeleton } from '@/shared/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/components/ui/table';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -77,45 +79,13 @@ const taskSchema = z.object({
 
 type TaskFormValues = z.infer<typeof taskSchema>;
 
-// Table Components
-function Table({ className, ...props }: React.HTMLAttributes<HTMLTableElement>) {
-  return (
-    <div className="relative w-full overflow-auto">
-      <table className={`w-full caption-bottom text-sm ${className}`} {...props} />
-    </div>
-  );
-}
-
-function TableHeader({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={`[&_tr]:border-b ${className}`} {...props} />;
-}
-
-function TableBody({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <tbody className={`[&_tr:last-child]:border-0 ${className}`} {...props} />;
-}
-
-function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {
-  return (
-    <tr className={`border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted ${className}`} {...props} />
-  );
-}
-
-function TableHead({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {
-  return (
-    <th className={`h-12 px-4 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0 ${className}`} {...props} />
-  );
-}
-
-function TableCell({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={`p-4 align-middle [&:has([role=checkbox])]:pr-0 ${className}`} {...props} />;
-}
-
 export default function TasksPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   // State
   const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearchQuery = useDebounce(searchQuery, 300);
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [page, setPage] = useState(1);
@@ -137,7 +107,7 @@ export default function TasksPage() {
 
   // Fetch tasks
   const { data: tasksData, isLoading } = useQuery({
-    queryKey: ['tasks', page, statusFilter, typeFilter, searchQuery],
+    queryKey: ['tasks', page, statusFilter, typeFilter, debouncedSearchQuery],
     queryFn: async () => {
       const params = new URLSearchParams({
         page: page.toString(),
@@ -149,8 +119,8 @@ export default function TasksPage() {
       if (typeFilter && typeFilter !== 'all') {
         params.append('type', typeFilter);
       }
-      if (searchQuery) {
-        params.append('q', searchQuery);
+      if (debouncedSearchQuery) {
+        params.append('q', debouncedSearchQuery);
       }
       const response = await apiClient.get(`/api/tasks?${params}`);
       return response.data.data;
@@ -302,8 +272,13 @@ export default function TasksPage() {
     }
   };
 
-  const tasks = tasksData?.tasks || tasksData || [];
-  const pagination = tasksData?.pagination;
+  const tasks = Array.isArray(tasksData)
+    ? tasksData
+    : (tasksData?.tasks || []);
+
+  const pagination = Array.isArray(tasksData)
+    ? undefined
+    : tasksData?.pagination;
 
   return (
     <div className="space-y-6">
@@ -513,7 +488,13 @@ export default function TasksPage() {
       </Card>
 
       {/* Task Dialog */}
-      <Dialog open={showDialog} onOpenChange={setShowDialog}>
+      <Dialog open={showDialog} onOpenChange={(open) => {
+        if (!open) {
+          setEditingTask(null);
+          form.reset();
+        }
+        setShowDialog(open);
+      }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>
@@ -594,7 +575,11 @@ export default function TasksPage() {
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setShowDialog(false)}>
+              <Button type="button" variant="outline" onClick={() => {
+                setShowDialog(false);
+                setEditingTask(null);
+                form.reset();
+              }}>
                 {t('common.cancel')}
               </Button>
               <Button

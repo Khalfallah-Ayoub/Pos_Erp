@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useDebounce } from '@/shared/hooks/useDebounce';
 import { toast } from 'sonner';
 import {
   Plus,
@@ -19,6 +20,7 @@ import { Button } from '@/shared/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/shared/components/ui/card';
 import { Badge } from '@/shared/components/ui/badge';
 import { Skeleton } from '@/shared/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/components/ui/table';
 import {
   Dialog,
   DialogContent,
@@ -76,45 +78,13 @@ const stockAdjustmentSchema = z.object({
 
 type StockAdjustmentFormValues = z.infer<typeof stockAdjustmentSchema>;
 
-// Table Components
-function Table({ className, ...props }: React.HTMLAttributes<HTMLTableElement>) {
-  return (
-    <div className="relative w-full overflow-auto">
-      <table className={`w-full caption-bottom text-sm ${className}`} {...props} />
-    </div>
-  );
-}
-
-function TableHeader({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={`[&_tr]:border-b ${className}`} {...props} />;
-}
-
-function TableBody({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <tbody className={`[&_tr:last-child]:border-0 ${className}`} {...props} />;
-}
-
-function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {
-  return (
-    <tr className={`border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted ${className}`} {...props} />
-  );
-}
-
-function TableHead({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {
-  return (
-    <th className={`h-12 px-4 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0 ${className}`} {...props} />
-  );
-}
-
-function TableCell({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={`p-4 align-middle [&:has([role=checkbox])]:pr-0 ${className}`} {...props} />;
-}
-
 export default function InventoryPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   // State
   const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearchQuery = useDebounce(searchQuery, 300);
   const [stockFilter, setStockFilter] = useState<string>('all');
   const [showAdjustDialog, setShowAdjustDialog] = useState(false);
   const [adjustmentType, setAdjustmentType] = useState<'ADD' | 'REMOVE' | 'ADJUST'>('ADD');
@@ -141,14 +111,14 @@ export default function InventoryPage() {
 
   // Fetch stock items
   const { data: stockData, isLoading } = useQuery({
-    queryKey: ['inventory', 'stock', stockFilter, searchQuery],
+    queryKey: ['inventory', 'stock', stockFilter, debouncedSearchQuery],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (stockFilter && stockFilter !== 'all') {
         params.append('status', stockFilter);
       }
-      if (searchQuery) {
-        params.append('q', searchQuery);
+      if (debouncedSearchQuery) {
+        params.append('q', debouncedSearchQuery);
       }
       const response = await apiClient.get(`/api/stock/balance?${params}`);
       return response.data.data;
@@ -205,8 +175,13 @@ export default function InventoryPage() {
     adjustMutation.mutate(data);
   };
 
-  const stockItems = stockData?.items || stockData || [];
-  const movements = movementsData?.movements || movementsData || [];
+  const stockItems = Array.isArray(stockData)
+    ? stockData
+    : (stockData?.items || []);
+
+  const movements = Array.isArray(movementsData)
+    ? movementsData
+    : (movementsData?.movements || []);
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -491,7 +466,13 @@ export default function InventoryPage() {
       </Tabs>
 
       {/* Stock Adjustment Dialog */}
-      <Dialog open={showAdjustDialog} onOpenChange={setShowAdjustDialog}>
+      <Dialog open={showAdjustDialog} onOpenChange={(open) => {
+        if (!open) {
+          form.reset();
+          setAdjustmentType('ADJUST');
+        }
+        setShowAdjustDialog(open);
+      }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>
@@ -530,7 +511,11 @@ export default function InventoryPage() {
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setShowAdjustDialog(false)}>
+              <Button type="button" variant="outline" onClick={() => {
+                setShowAdjustDialog(false);
+                form.reset();
+                setAdjustmentType('ADJUST');
+              }}>
                 {t('common.cancel')}
               </Button>
               <Button
