@@ -16,28 +16,27 @@ export function useDialogClose<T extends FieldValues>({
   formReset,
   onResetCallback,
 }: UseDialogCloseOptions<T>) {
-  const handleClose = useCallback(() => {
-    // Reset form first
-    if (formReset) {
-      formReset();
-    }
-
-    // Call custom reset callback if provided
-    if (onResetCallback) {
-      onResetCallback();
-    }
-
-    // Then close the dialog
-    onClose(false);
-  }, [onClose, formReset, onResetCallback]);
 
   const handleOpenChange = useCallback((open: boolean) => {
     if (!open) {
-      handleClose();
-    } else {
-      onClose(true);
+      // Closing dialog - reset form and state
+      if (formReset) {
+        formReset();
+      }
+
+      if (onResetCallback) {
+        onResetCallback();
+      }
     }
-  }, [onClose, handleClose]);
+
+    // CRITICAL: Always call onClose with the new open state
+    // This updates the state IMMEDIATELY so Dialog can close
+    onClose(open);
+  }, [onClose, formReset, onResetCallback]);
+
+  const handleClose = useCallback(() => {
+    handleOpenChange(false);
+  }, [handleOpenChange]);
 
   return {
     handleClose,
